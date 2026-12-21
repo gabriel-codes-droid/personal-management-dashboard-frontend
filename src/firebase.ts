@@ -2,7 +2,6 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getFunctions } from 'firebase/functions';
-import { getAnalytics } from 'firebase/analytics';
 
 // Firebase configuration
 const firebaseConfig = {
@@ -20,7 +19,6 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
 const functions = getFunctions(app);
-const analytics = typeof window !== 'undefined' ? getAnalytics(app) : null;
 
 // For development, use emulator if available
 if (import.meta.env.DEV) {
@@ -30,4 +28,5 @@ if (import.meta.env.DEV) {
   // connectFunctionsEmulator(functions, 'http://localhost:5001');
 }
 
-export { app, auth, db, functions, analytics };
+// Google Analytics is started in tracking.ts, after the visitor's choice is known.
+export { app, auth, db, functions };

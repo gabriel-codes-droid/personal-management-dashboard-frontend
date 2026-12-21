@@ -15,7 +15,7 @@ const convertToBase64 = (file: File): Promise<string> => {
 
 export default function Settings() {
     const { user, updateProfile, updatePassword, resetPassword } = useAuth();
-    const { theme, toggle, setTheme } = useTheme();
+    const { theme, setTheme } = useTheme();
     const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'appearance'>('profile');
     
     // Profile state
@@ -306,7 +306,7 @@ export default function Settings() {
                     <p className="help-text">Customize the appearance of your dashboard</p>
                     
                     <div className="theme-selector">
-                        <div 
+                        <button type="button" aria-pressed={theme === 'dark'}
                             className={`theme-option ${theme === 'dark' ? 'active' : ''}`}
                             onClick={() => setTheme('dark')}
                         >
@@ -315,12 +315,12 @@ export default function Settings() {
                             </div>
                             <div className="theme-info">
                                 <div className="theme-name">Dark Mode</div>
-                                <div className="theme-desc">Default dark theme</div>
+                                <div className="theme-desc">Easier on the eyes at night</div>
                             </div>
                             {theme === 'dark' && <div className="theme-check"><Check size={12} /></div>}
-                        </div>
+                        </button>
                         
-                        <div 
+                        <button type="button" aria-pressed={theme === 'light'}
                             className={`theme-option ${theme === 'light' ? 'active' : ''}`}
                             onClick={() => setTheme('light')}
                         >
@@ -329,18 +329,9 @@ export default function Settings() {
                             </div>
                             <div className="theme-info">
                                 <div className="theme-name">Light Mode</div>
-                                <div className="theme-desc">Lighter theme</div>
+                                <div className="theme-desc">Clearer in daylight</div>
                             </div>
                             {theme === 'light' && <div className="theme-check"><Check size={12} /></div>}
-                        </div>
-                    </div>
-
-                    <div className="appearance-actions">
-                        <button 
-                            className="btn primary"
-                            onClick={toggle}
-                        >
-                            Toggle Theme ({theme === 'dark' ? <Sun size={14} className="inline mr-1" /> : <Moon size={14} className="inline mr-1" />})
                         </button>
                     </div>
                 </div>

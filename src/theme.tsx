@@ -11,51 +11,28 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
 const STORAGE_KEY = 'pmd_theme';
-// Colors for the flash overlay (matches the CSS --bg-0 values in styles.css)
-const LIGHT_BG = '#ffffff';
-const DARK_BG = '#000000';
+
+// index.html applies the same rule before first paint, so there is no flash.
+const initialTheme = (): Theme => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const [theme, setTheme] = useState<Theme>(() => {
-        const saved = localStorage.getItem(STORAGE_KEY) as Theme;
-        return saved || 'dark'; // Default to dark mode
-    });
+    const [theme, applyTheme] = useState<Theme>(initialTheme);
 
     useEffect(() => {
         document.documentElement.dataset.theme = theme;
-        localStorage.setItem(STORAGE_KEY, theme);
     }, [theme]);
 
-    // Match body background to current theme immediately (avoids a frame of mismatch)
-    useEffect(() => {
-        document.body.style.backgroundColor = theme === 'dark' ? DARK_BG : LIGHT_BG;
-        return () => { document.body.style.backgroundColor = ''; };
-    }, [theme]);
-
-    const toggle = () => {
-        const next = theme === 'dark' ? 'light' : 'dark';
-        // Flash the incoming theme color briefly so the switch feels smooth,
-        // then author the real theme change synchronously.
-        const flash = document.createElement('div');
-        flash.style.cssText = [
-            'position:fixed;top:0;left:0;width:100%;height:0;',
-            'background:', next === 'dark' ? DARK_BG : LIGHT_BG, ';',
-            'z-index:9998;pointer-events:none;transition:height 0.35s ease;',
-            'will-change:height;',
-        ].join('');
-        document.body.appendChild(flash);
-        // ES2017+; project is configured for it (optional chaining used elsewhere).
-        requestAnimationFrame(() => { flash.style.height = '100%'; });
-        setTimeout(() => {
-            setTheme(next);
-            requestAnimationFrame(() => {
-                flash.style.height = '0';
-                setTimeout(() => {
-                    flash.remove();
-                }, 400);
-            });
-        }, 350);
+    // Only an explicit choice is saved; otherwise we keep following the system.
+    const setTheme = (next: Theme) => {
+        localStorage.setItem(STORAGE_KEY, next);
+        applyTheme(next);
     };
+
+    const toggle = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
     return (
         <ThemeContext.Provider value={{ theme, toggle, setTheme }}>
@@ -71,4 +48,3 @@ export function useTheme(): ThemeContextType {
     }
     return ctx;
 }
-

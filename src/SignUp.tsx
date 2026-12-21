@@ -1,17 +1,17 @@
 import { useState, useEffect, FormEvent, type ChangeEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from './auth';
-import { useTheme } from './theme';
+import AuthLayout from './AuthLayout';
+import { track } from './tracking';
 import { validateUsername, validateEmail, validatePassword, passwordStrength, PasswordStrength } from './validation';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
-import { AlertTriangle, Check, Eye, EyeOff, Loader, Moon, Sun } from 'lucide-react';
+import { AlertTriangle, Check, Eye, EyeOff, Loader } from 'lucide-react';
 
 type AvailabilityStatus = 'unknown' | 'checking' | 'available' | 'taken';
 
 function Signup() {
     const navigate = useNavigate();
     const { signup, checkEmail, checkUsername } = useAuth();
-    const { theme, toggle } = useTheme();
 
     const [usernameRaw, setUsernameRaw] = useState('');
     const [email, setEmail] = useState('');
@@ -38,7 +38,7 @@ function Signup() {
     useEffect(() => {
         const trimmed = email.trim();
         // reset if the field is empty or has a syntax problem
-        if (!trimmed || !validateEmail(trimmed)) {
+        if (validateEmail(trimmed)) {
             setEmailStatus('unknown');
             return;
         }
@@ -57,7 +57,7 @@ function Signup() {
     // Debounced live check for username availability
     useEffect(() => {
         const trimmed = username.trim();
-        if (!trimmed || !validateUsername(trimmed)) {
+        if (validateUsername(trimmed)) {
             setUsernameStatus('unknown');
             return;
         }
@@ -95,6 +95,7 @@ function Signup() {
         setLoading(true);
         try {
             await signup(username.trim(), email.trim(), password);
+            track('sign_up', { method: 'password' });
             navigate('/', { replace: true });
         } catch (err: any) {
             setError(getFirebaseErrorMessage(err));
@@ -120,21 +121,9 @@ function Signup() {
     };
 
     return (
-        <div className="auth-shell">
-            <button className="theme-btn auth-theme-toggle" onClick={toggle} aria-label="Toggle theme" title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
-                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            <div className="auth-card">
-                <div className="auth-brand">
-                    <div className="logo">PMD</div>
-                    <div className="name">
-                        PMD
-                        <span>Personal Management Dashboard</span>
-                    </div>
-                </div>
-
-                <div className="auth-title">Create your account</div>
-                <div className="auth-sub">Sign up to start tracking your life.</div>
+        <AuthLayout>
+                <h1 className="auth-title">Create your account</h1>
+                <div className="auth-sub">A username, an email and a password. That is all.</div>
 
                 {error && (
                     <div className="auth-error" role="alert">
@@ -144,8 +133,9 @@ function Signup() {
 
                 <form onSubmit={onSubmit} noValidate>
                     <div className="field mb-md">
-                        <label>Username</label>
+                        <label htmlFor="username">Username</label>
                         <input
+                            id="username"
                             className={'input' + (fieldErrors.username || usernameStatus === 'taken' ? ' invalid' : '')}
                             type="text"
                             placeholder="Letters and numbers only"
@@ -170,8 +160,9 @@ function Signup() {
                         }
                     </div>
                     <div className="field mb-md">
-                        <label>Email</label>
+                        <label htmlFor="email">Email</label>
                         <input
+                            id="email"
                             className={'input' + (fieldErrors.email || emailStatus === 'taken' ? ' invalid' : '')}
                             type="email"
                             placeholder="you@example.com"
@@ -184,18 +175,15 @@ function Signup() {
                         {fieldErrors.email
                             ? <div className="field-error"><AlertTriangle size={14} /> {fieldErrors.email}</div>
                             : emailStatus === 'taken'
-                                ? <div className="field-error"><AlertTriangle size={14} /> This email is already registered. <Link to="/login">Sign in?</Link></div>
-                                : emailStatus === 'available'
-                                    ? <div className="field-hint ok"><Check size={14} /> Email is available</div>
-                                    : emailStatus === 'checking'
-                                        ? <div className="field-hint">Checking…</div>
-                                        : null
+                                ? <div className="field-error"><AlertTriangle size={14} /> This email is already registered. <Link to="/login">Log in?</Link></div>
+                                : null
                         }
                     </div>
                     <div className="field mb-md">
-                        <label>Password</label>
+                        <label htmlFor="password">Password</label>
                         <div className="input-wrap">
                             <input
+                                id="password"
                                 className={'input' + (fieldErrors.password ? ' invalid' : '')}
                                 type={showPassword ? 'text' : 'password'}
                                 placeholder="At least 6 characters"
@@ -227,9 +215,10 @@ function Signup() {
                         {fieldErrors.password && <div className="field-error"><AlertTriangle size={14} /> {fieldErrors.password}</div>}
                     </div>
                     <div className="field mb-md">
-                        <label>Confirm password</label>
+                        <label htmlFor="confirm">Confirm password</label>
                         <div className="input-wrap">
                             <input
+                                id="confirm"
                                 className={'input' + ((fieldErrors.confirm || confirmMismatch) ? ' invalid' : '')}
                                 type={showPassword ? 'text' : 'password'}
                                 placeholder="Repeat your password"
@@ -256,12 +245,10 @@ function Signup() {
                     </button>
                 </form>
 
-                <div className="auth-switch">
-                    Already have an account?
-                    <Link to="/login">Sign in</Link>
+                <div className="auth-footer">
+                    <span>Already have an account? <Link to="/login">Log in</Link></span>
                 </div>
-            </div>
-        </div>
+        </AuthLayout>
     );
 }
 

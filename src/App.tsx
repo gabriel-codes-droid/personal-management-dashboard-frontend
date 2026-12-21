@@ -1,7 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
+import { lazy, Suspense, useEffect, useState, useCallback } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
-import { ThemeProvider, useTheme } from './theme';
+import { ThemeProvider } from './theme';
 import { AppNotification } from './api';
 import {
   LayoutDashboard,
@@ -13,25 +13,43 @@ import {
   Settings as SettingsIcon,
   Shield,
   DoorOpen,
-  Sun,
-  Moon,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeft,
 } from 'lucide-react';
-import Home from './Home';
-import Finance from './Finance';
-import Meals from './Meals';
-import Activity from './Activity';
-import Notifications from './Notifications';
-import Trash from './Trash';
-import Admin from './Admin';
-import Settings from './Settings';
-import Login from './Login';
-import Signup from './SignUp';
-import ForgotPassword from './ForgotPassword';
+import Logo from './Logo';
+import ThemeToggle from './ThemeToggle';
+import PageMeta from './PageMeta';
+import AnalyticsNotice from './AnalyticsNotice';
+import Landing from './Landing';
 import './styles.css';
 
-function Sidebar({ open }: { open: boolean }) {
+// Loaded on demand so the landing page does not ship charts and the scanner.
+const Home = lazy(() => import('./Home'));
+const Finance = lazy(() => import('./Finance'));
+const Meals = lazy(() => import('./Meals'));
+const Activity = lazy(() => import('./Activity'));
+const Notifications = lazy(() => import('./Notifications'));
+const Trash = lazy(() => import('./Trash'));
+const Admin = lazy(() => import('./Admin'));
+const Settings = lazy(() => import('./Settings'));
+const Login = lazy(() => import('./Login'));
+const Signup = lazy(() => import('./SignUp'));
+const ForgotPassword = lazy(() => import('./ForgotPassword'));
+const Privacy = lazy(() => import('./Privacy'));
+const NotFound = lazy(() => import('./NotFound'));
+
+const APP_PATHS = ['/', '/finance', '/meals', '/activity', '/notifications', '/trash', '/settings', '/admin'];
+const isSmallScreen = () => window.matchMedia('(max-width: 860px)').matches;
+
+function Loading() {
+    return (
+        <div className="loading-screen" role="status">
+            <div className="spinner" />
+            <div>Loading...</div>
+        </div>
+    );
+}
+
+function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
     const [notifications, setNotifications] = useState<AppNotification[]>(() =>
         JSON.parse(localStorage.getItem('notifications') || '[]')
     );
@@ -51,17 +69,17 @@ function Sidebar({ open }: { open: boolean }) {
     const { user } = useAuth();
 
     const link = (to: string, Icon: any, label: string, badge?: number) => (
-        <NavLink to={to} end={to === '/'} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
+        <NavLink to={to} end={to === '/'} onClick={onNavigate} data-track={`nav_${label.toLowerCase().replace(/\s+/g, '_')}`} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
             <Icon size={20} className="icon" />
             <span>{label}</span>
-            {badge && badge > 0 && <span className="badge">{badge}</span>}
+            {!!badge && <span className="badge">{badge}</span>}
         </NavLink>
     );
 
     return (
         <aside className={"sidebar" + (open ? "" : " collapsed")}>
             <div className="sidebar-brand">
-                <div className="logo">PMD</div>
+                <Logo size={34} />
                 <div className="name">
                     PMD
                     <span>Personal Management</span>
@@ -88,7 +106,7 @@ function Sidebar({ open }: { open: boolean }) {
             {link('/trash', Trash2, 'Trash')}
             {link('/settings', SettingsIcon, 'Settings')}
 
-            <div className="sidebar-footer">v1.0 · Synced to backend</div>
+            <div className="sidebar-footer">Saved to your account</div>
         </aside>
     );
 }
@@ -96,10 +114,8 @@ function Sidebar({ open }: { open: boolean }) {
 function Topbar({ sidebarOpen, onToggleSidebar }: { sidebarOpen: boolean; onToggleSidebar: () => void }) {
     const location = useLocation();
     const { user, logout } = useAuth();
-    const { theme, toggle } = useTheme();
     const navigate = useNavigate();
     const [menuOpen, setMenuOpen] = useState(false);
-    const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     const titles: Record<string, string> = {
         '/': 'Dashboard',
@@ -127,54 +143,38 @@ function Topbar({ sidebarOpen, onToggleSidebar }: { sidebarOpen: boolean; onTogg
 
     return (
         <header className="topbar">
-            {sidebarOpen && (
-                <div onClick={onToggleSidebar} className="sidebar-backdrop" />
-            )}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <button
-                    className="btn ghost sidebar-toggle"
+                    className="sidebar-toggle"
                     onClick={onToggleSidebar}
-                    aria-label="Toggle sidebar"
+                    aria-label="Toggle sidebar" aria-expanded={sidebarOpen}
                     title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
                 >
-                    {sidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                    <PanelLeft size={18} />
                 </button>
                 <h1>{titles[location.pathname] || 'PMD'}</h1>
             </div>
             <div className="topbar-meta">
-                <span>{today}</span>
-                <button className="theme-btn" onClick={toggle} aria-label="Toggle theme" title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
-                    {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-                </button>
+                <span className="topbar-date">{today}</span>
+                <ThemeToggle />
                 <div style={{ position: 'relative' }}>
-                    <div className="avatar" onClick={() => setMenuOpen(o => !o)} style={{ cursor: 'pointer' }} title={user?.email}>
+                    <button className="avatar" onClick={() => setMenuOpen(o => !o)} aria-label="Account menu" aria-expanded={menuOpen}>
                         {user?.profileImage ? (
-                            <img src={user.profileImage} alt="Profile" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                            <img src={user.profileImage} alt="" />
                         ) : (
                             initial
                         )}
-                    </div>
+                    </button>
                     {menuOpen && (
                         <>
                             <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 50 }} />
-                            <div style={{
-                                position: 'absolute',
-                                top: 'calc(100% + 8px)',
-                                right: 0,
-                                background: 'var(--bg-elevated)',
-                                border: '1px solid var(--border-strong)',
-                                borderRadius: 'var(--r-md)',
-                                padding: 8,
-                                minWidth: 220,
-                                boxShadow: 'var(--shadow-lg)',
-                                zIndex: 51,
-                            }}>
-                                <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border)', marginBottom: 6 }}>
-                                    <div style={{ fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div className="menu">
+                                <div className="menu-head">
+                                    <strong>
                                         {user?.username || 'User'}
                                         {user?.role === 'admin' && <span className="admin-badge"><Shield size={11} className="inline mr-1" /> Admin</span>}
-                                    </div>
-                                    <div style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 2 }}>{user?.email}</div>
+                                    </strong>
+                                    <span className="email">{user?.email}</span>
                                 </div>
                                 <button className="btn ghost" onClick={onLogout} style={{ width: '100%', justifyContent: 'flex-start' }}>
                                     <DoorOpen size={14} className="inline mr-1" /> Sign out
@@ -184,91 +184,41 @@ function Topbar({ sidebarOpen, onToggleSidebar }: { sidebarOpen: boolean; onTogg
                     )}
                 </div>
             </div>
-            {mobileNavOpen && (
-                <>
-                    <div onClick={() => setMobileNavOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(0,0,0,0.5)' }} />
-                    <div style={{
-                        position: 'fixed',
-                        top: 64,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        background: 'var(--bg-1)',
-                        zIndex: 61,
-                        padding: 20,
-                        overflowY: 'auto',
-                    }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                            <NavLink to="/" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                <LayoutDashboard size={18} className="icon" /> Dashboard
-                            </NavLink>
-                            <NavLink to="/finance" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                <DollarSign size={18} className="icon" /> Finance
-                            </NavLink>
-                            <NavLink to="/meals" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                <Utensils size={18} className="icon" /> Meals
-                            </NavLink>
-                            <NavLink to="/activity" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                <ActivityIcon size={18} className="icon" /> Activity
-                            </NavLink>
-                            {user?.role === 'admin' && (
-                                <NavLink to="/admin" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                    <Shield size={18} className="icon" /> Admin
-                                </NavLink>
-                            )}
-                            <NavLink to="/notifications" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                <Bell size={18} className="icon" /> Notifications
-                            </NavLink>
-                            <NavLink to="/trash" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                <Trash2 size={18} className="icon" /> Trash
-                            </NavLink>
-                            <NavLink to="/settings" className="nav-link" onClick={() => setMobileNavOpen(false)}>
-                                <SettingsIcon size={18} className="icon" /> Settings
-                            </NavLink>
-                        </div>
-                    </div>
-                </>
-            )}
         </header>
     );
 }
 
 function ProtectedShell() {
     const { user, loading } = useAuth();
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(() => !isSmallScreen());
 
-    const toggleSidebar = useCallback(() => {
-        setSidebarOpen(o => !o);
-    }, []);
+    const toggleSidebar = useCallback(() => setSidebarOpen(o => !o), []);
+    const closeOnMobile = useCallback(() => { if (isSmallScreen()) setSidebarOpen(false); }, []);
 
-    if (loading) {
-        return (
-            <div className="loading-screen">
-                <div className="spinner" />
-                <div>Loading...</div>
-            </div>
-        );
-    }
+    if (loading) return <Loading />;
     if (!user) return <Navigate to="/login" replace />;
 
     return (
         <div className="app">
-            <Sidebar open={sidebarOpen} />
+            <Sidebar open={sidebarOpen} onNavigate={closeOnMobile} />
+            {sidebarOpen && <div onClick={toggleSidebar} className="sidebar-backdrop" />}
             <div className="main">
                 <Topbar sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
                 <main className="page">
-                    <Routes>
-                        <Route path="/" element={<Home />} />
-                        <Route path="/finance" element={<Finance />} />
-                        <Route path="/meals" element={<Meals />} />
-                        <Route path="/activity" element={<Activity />} />
-                        <Route path="/notifications" element={<Notifications />} />
-                        <Route path="/trash" element={<Trash />} />
-                        <Route path="/settings" element={<Settings />} />
-                        <Route path="/admin" element={
-                            user.role === 'admin' ? <Admin /> : <Navigate to="/" replace />
-                        } />
-                    </Routes>
+                    <Suspense fallback={<Loading />}>
+                        <Routes>
+                            <Route path="/" element={<Home />} />
+                            <Route path="/finance" element={<Finance />} />
+                            <Route path="/meals" element={<Meals />} />
+                            <Route path="/activity" element={<Activity />} />
+                            <Route path="/notifications" element={<Notifications />} />
+                            <Route path="/trash" element={<Trash />} />
+                            <Route path="/settings" element={<Settings />} />
+                            <Route path="/admin" element={
+                                user.role === 'admin' ? <Admin /> : <Navigate to="/" replace />
+                            } />
+                        </Routes>
+                    </Suspense>
                 </main>
             </div>
         </div>
@@ -277,26 +227,38 @@ function ProtectedShell() {
 
 function AuthGate({ children }: { children: React.ReactNode }) {
     const { user, loading } = useAuth();
-    if (loading) {
-        return (
-            <div className="loading-screen">
-                <div className="spinner" />
-                <div>Loading...</div>
-            </div>
-        );
-    }
+    if (loading) return <Loading />;
     if (user) return <Navigate to="/" replace />;
     return <>{children}</>;
 }
 
+/** "/" is the landing page for visitors and the dashboard once logged in. */
+function HomeOrLanding() {
+    const { user, loading } = useAuth();
+    // While Firebase restores a session, a returning user sees the loader
+    // instead of a flash of the landing page.
+    const maybeReturning = loading && localStorage.getItem('pmd_user') !== null;
+    return user || maybeReturning ? <ProtectedShell /> : <Landing />;
+}
+
 function Shell() {
+    const { pathname } = useLocation();
+    const { user } = useAuth();
+    const path = pathname.replace(/\/+$/, '') || '/';
+    // Logged-in pages share one shell, so moving between them keeps the sidebar mounted.
+    if (user && APP_PATHS.includes(path)) return <ProtectedShell />;
     return (
-        <Routes>
-            <Route path="/login" element={<AuthGate><Login /></AuthGate>} />
-            <Route path="/signup" element={<AuthGate><Signup /></AuthGate>} />
-            <Route path="/forgot-password" element={<AuthGate><ForgotPassword /></AuthGate>} />
-            <Route path="/*" element={<ProtectedShell />} />
-        </Routes>
+        <Suspense fallback={<Loading />}>
+            <Routes>
+                <Route path="/" element={<HomeOrLanding />} />
+                <Route path="/login" element={<AuthGate><Login /></AuthGate>} />
+                <Route path="/signup" element={<AuthGate><Signup /></AuthGate>} />
+                <Route path="/forgot-password" element={<AuthGate><ForgotPassword /></AuthGate>} />
+                <Route path="/privacy" element={<Privacy />} />
+                {APP_PATHS.slice(1).map(p => <Route key={p} path={p} element={<ProtectedShell />} />)}
+                <Route path="*" element={<NotFound />} />
+            </Routes>
+        </Suspense>
     );
 }
 
@@ -305,7 +267,9 @@ export default function App() {
         <ThemeProvider>
             <AuthProvider>
                 <Router>
+                    <PageMeta />
                     <Shell />
+                    <AnalyticsNotice />
                 </Router>
             </AuthProvider>
         </ThemeProvider>

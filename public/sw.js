@@ -1,7 +1,7 @@
 // Service Worker for Push Notifications
-const CACHE_NAME = 'pmd-v3';
+const CACHE_NAME = 'pmd-v4';
 const urlsToCache = [
-    '/vite.svg'
+    '/icon-192.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -54,8 +54,8 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
     const options = {
         body: event.data ? event.data.text() : 'New notification',
-        icon: '/vite.svg',
-        badge: '/vite.svg',
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
         vibrate: [100, 50, 100],
         data: {
             dateOfArrival: Date.now(),

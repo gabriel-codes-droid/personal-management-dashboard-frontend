@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { activities as actApi, type Activity } from './api';
+import { track } from './tracking';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
   Clock,
@@ -82,7 +83,7 @@ function Activity() {
         const toEnd = Math.floor((end.getTime() - now.getTime()) / 1000);
         if (a.done) return { label: 'Done', color: 'success' };
         if (now < start) return { label: `Starts in ${formatTime(toStart)}`, color: 'info' };
-        if (now >= start && now < end) return { label: `Ongoing · ${formatTime(toEnd)} left`, color: 'success' };
+        if (now >= start && now < end) return { label: `${formatTime(toEnd)} left`, color: 'success' };
         return { label: 'Time is up', color: 'danger' };
     };
 
@@ -98,6 +99,7 @@ function Activity() {
         }
         try {
             await actApi.create({ title: title.trim(), description: description.trim(), startTime, endTime });
+            track('add_activity');
             setTitle(''); setDescription(''); setStartTime(''); setEndTime('');
             await reload();
         } catch (e: any) {
@@ -143,11 +145,11 @@ function Activity() {
                     <div className="title">{a.title}</div>
                     <span className={'badge ' + s.color}><span className="dot"></span>{s.label}</span>
                 </div>
-                <div style={{ color: 'var(--text-2)', fontSize: 11, margin: '4px 0' }}>{a.description}</div>
+                <div className="desc">{a.description}</div>
                 <div className="meta"><Clock size={11} className="inline mr-1" /> {new Date(a.startTime).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
                 <div className="row gap-sm mt-sm">
                     {!a.done && <button className="btn success sm" onClick={() => markDone(a.id)}><Check size={12} className="inline mr-1" /> Done</button>}
-                    <button className="btn ghost sm" onClick={() => removeActivity(a.id)}><X size={12} /></button>
+                    <button className="btn ghost sm" aria-label={`Delete ${a.title}`} onClick={() => removeActivity(a.id)}><X size={12} /></button>
                 </div>
             </div>
         );
@@ -214,15 +216,15 @@ function Activity() {
                         </div>
                         <div className="field">
                             <label>Start</label>
-                            <input className="input" type="datetime-local" value={startTime} onChange={e => setStartTime(e.target.value)} style={{ colorScheme: 'dark' }} />
+                            <input className="input" type="datetime-local" value={startTime} onChange={e => setStartTime(e.target.value)} />
                         </div>
                         <div className="field">
                             <label>End</label>
-                            <input className="input" type="datetime-local" value={endTime} onChange={e => setEndTime(e.target.value)} style={{ colorScheme: 'dark' }} />
+                            <input className="input" type="datetime-local" value={endTime} onChange={e => setEndTime(e.target.value)} />
                         </div>
                         <div className="field" style={{ justifyContent: 'flex-end' }}>
                             <label>&nbsp;</label>
-                            <button className="btn primary" onClick={addActivity}>+ Add Activity</button>
+                            <button className="btn primary" onClick={addActivity}>Add activity</button>
                         </div>
                     </div>
                 </div>

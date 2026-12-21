@@ -34,7 +34,7 @@ export function validateEmail(value: string): string {
 // Rules: length, lowercase, uppercase, digit, symbol
 export function passwordStrength(value: string): PasswordStrength {
     const v = value || '';
-    if (v.length === 0) return { score: 0, label: '—', issues: [] };
+    if (v.length === 0) return { score: 0, label: '', issues: [] };
     const issues: string[] = [];
     let score = 0;
     if (v.length >= 8) score++; else issues.push('at least 8 characters');

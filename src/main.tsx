@@ -2,8 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { initTracking } from './tracking'
 
-console.log('Main.tsx loading...');
+initTracking()
 
 // Register service worker
 if ('serviceWorker' in navigator) {
@@ -19,10 +20,8 @@ if ('serviceWorker' in navigator) {
 }
 
 const container = document.getElementById('root');
-console.log('Root element:', container);
 
 if (container) {
-  console.log('Rendering App...');
   createRoot(container).render(
     <StrictMode>
       <App />

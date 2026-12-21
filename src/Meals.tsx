@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { meals as mealApi, Meal } from './api';
+import { track } from './tracking';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
-    PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid
+    PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend
 } from 'recharts';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import {
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react';
 
 const DAILY_TARGET = 2000;
-const catColors: Record<string, string> = { breakfast: '#f59e0b', lunch: '#10b981', dinner: '#3b82f6', snack: '#a855f7' };
+const catColors: Record<string, string> = { breakfast: 'var(--c4)', lunch: 'var(--c1)', dinner: 'var(--c3)', snack: 'var(--c5)' };
 
 interface SearchResult {
     name: string;
@@ -228,6 +229,7 @@ function Meals() {
                 barcode: meal.barcode,
                 brand: meal.brand
             });
+            track('add_meal', { entry_type: 'lookup' });
             setSearchResults([]);
             setQuery('');
             setSelectedProduct(null);
@@ -249,6 +251,7 @@ function Meals() {
                 carbs: manualCarbs ? Number(manualCarbs) : undefined,
                 fat: manualFat ? Number(manualFat) : undefined
             });
+            track('add_meal', { entry_type: 'manual' });
             setManualTitle('');
             setManualCalories('');
             setManualProtein('');
@@ -294,6 +297,7 @@ function Meals() {
                 carbs: totalCarbs || undefined,
                 fat: totalFat || undefined,
             });
+            track('add_meal', { entry_type: 'dish' });
             setDishName('');
             setIngredients([]);
             await reload();
@@ -357,8 +361,8 @@ function Meals() {
 
     return (
         <div>
-            <div className="section-title">Meal & Calorie Tracker</div>
-            <div className="section-sub">Log meals manually, build a dish, or fetch from the OpenFoodFacts API.</div>
+            <div className="section-title">Meals and calories</div>
+            <div className="section-sub">Search a food, scan a barcode, type it in, or build a dish from ingredients.</div>
 
             <div className="grid grid-4 mb-md">
                 <div className="kpi meals">
@@ -392,11 +396,11 @@ function Meals() {
                 <div className="card-header">
                     <div>
                         <div className="card-title">Add a Meal</div>
-                        <div className="card-sub">Three ways to log</div>
+                        <div className="card-sub">Four ways to log</div>
                     </div>
                 </div>
                 <div className="tabs">
-                    <button className={'tab ' + (mode === 'search' ? 'active' : '')} onClick={() => setMode('search')}><Search size={14} className="inline mr-1" /> Search API</button>
+                    <button className={'tab ' + (mode === 'search' ? 'active' : '')} onClick={() => setMode('search')}><Search size={14} className="inline mr-1" /> Search</button>
                     <button className={'tab ' + (mode === 'barcode' ? 'active' : '')} onClick={() => setMode('barcode')}><Scan size={14} className="inline mr-1" /> Barcode</button>
                     <button className={'tab ' + (mode === 'manual' ? 'active' : '')} onClick={() => setMode('manual')}><Edit size={14} className="inline mr-1" /> Manual</button>
                     <button className={'tab ' + (mode === 'dish' ? 'active' : '')} onClick={() => setMode('dish')}><Utensils size={14} className="inline mr-1" /> Build Dish</button>
@@ -405,12 +409,12 @@ function Meals() {
 
                 {mode === 'search' && (
                     <div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'end' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'center' }}>
                             <div className="field">
                                 <label>Food name</label>
                                 <input className="input" placeholder="e.g. banana, chicken breast, oats..." value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && searchFood()} />
                             </div>
-                            <button className="btn primary" onClick={searchFood} disabled={loadingSearch} style={{ height: 40 }}>
+                            <button className="btn primary" onClick={searchFood} disabled={loadingSearch} style={{ marginTop: 9 }}>
                                 {loadingSearch ? 'Searching...' : <><Search size={14} className="inline mr-1" /> Search</>}
                             </button>
                         </div>
@@ -457,12 +461,12 @@ function Meals() {
                     <div>
                         {!scannerActive ? (
                             <>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'end' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'center' }}>
                                     <div className="field">
                                         <label>Barcode / EAN</label>
                                         <input className="input" placeholder="Enter barcode or scan..." value={barcodeInput} onChange={e => setBarcodeInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && searchByBarcode(barcodeInput)} />
                                     </div>
-                                    <button className="btn primary" onClick={() => searchByBarcode(barcodeInput)} disabled={loadingSearch} style={{ height: 40 }}>
+                                    <button className="btn primary" onClick={() => searchByBarcode(barcodeInput)} disabled={loadingSearch} style={{ marginTop: 9 }}>
                                         {loadingSearch ? 'Searching...' : <><Search size={14} className="inline mr-1" /> Lookup</>}
                                     </button>
                                 </div>
@@ -616,12 +620,12 @@ function Meals() {
                                 {meals.map(m => (
                                     <tr key={m._id}>
                                         <td style={{ color: 'var(--text-0)', fontWeight: 500 }}>{m.title}</td>
-                                        <td><span className="badge" style={{ background: (catColors[m.category] || '#64748b') + '22', color: catColors[m.category] || '#64748b' }}>{m.category || 'snack'}</span></td>
+                                        <td><span className="badge"><span className="dot" style={{ background: catColors[m.category] || catColors.snack }} />{m.category || 'snack'}</span></td>
                                         <td className="muted">{m.calories} kcal</td>
                                         <td className="muted">{m.protein || '-'}g</td>
                                         <td className="muted">{m.carbs || '-'}g</td>
                                         <td className="muted">{m.fat || '-'}g</td>
-                                        <td><button className="btn ghost sm" onClick={() => removeMeal(m._id || m.id)}><X size={12} /></button></td>
+                                        <td><button className="btn ghost sm" aria-label={`Delete ${m.title}`} onClick={() => removeMeal(m._id || m.id)}><X size={12} /></button></td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -642,7 +646,7 @@ function Meals() {
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
-                                    <Pie data={catData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={3}>
+                                    <Pie isAnimationActive={false} data={catData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={3}>
                                         {catData.map((d, i) => <Cell key={i} fill={catColors[d.name.toLowerCase()]} />)}
                                     </Pie>
                                     <Tooltip />
@@ -650,37 +654,55 @@ function Meals() {
                             </ResponsiveContainer>
                         )}
                     </div>
-                    <div className="row" style={{ justifyContent: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
+                    <div className="legend-row">
                         {catData.map(d => (
-                            <div key={d.name} className="row" style={{ gap: 6, fontSize: 12 }}>
-                                <span style={{ width: 8, height: 8, borderRadius: 2, background: catColors[d.name.toLowerCase()] }} />
-                                <span className="muted">{d.name} · {d.value}</span>
-                            </div>
+                            <span key={d.name}><span className="swatch" style={{ background: catColors[d.name.toLowerCase()] }} />{d.name} {d.value}</span>
                         ))}
                     </div>
                 </div>
             </div>
 
-            <div className="card mb-md">
-                <div className="card-header">
-                    <div>
-                        <div className="card-title">Weekly Nutrition Overview</div>
-                        <div className="card-sub">Last 7 days tracking</div>
+            <div className="grid grid-2">
+                <div className="card">
+                    <div className="card-header">
+                        <div>
+                            <div className="card-title">Calories by day</div>
+                            <div className="card-sub">Last 7 days, kcal</div>
+                        </div>
+                    </div>
+                    <div style={{ width: '100%', height: 260 }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={last7DaysNutrition}>
+                            <CartesianGrid vertical={false} stroke="var(--grid)" />
+                            <XAxis dataKey="day" stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                            <YAxis stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                            <Tooltip />
+                            <Bar dataKey="calories" fill="var(--c4)" name="Calories" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                            </BarChart>
+                        </ResponsiveContainer>
                     </div>
                 </div>
-                <div style={{ width: '100%', height: 300 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={last7DaysNutrition}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#232938" />
-                            <XAxis dataKey="day" stroke="#5b6377" tick={{ fontSize: 11 }} />
-                            <YAxis stroke="#5b6377" tick={{ fontSize: 11 }} />
+                <div className="card">
+                    <div className="card-header">
+                        <div>
+                            <div className="card-title">Macros by day</div>
+                            <div className="card-sub">Last 7 days, grams</div>
+                        </div>
+                    </div>
+                    <div style={{ width: '100%', height: 260 }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={last7DaysNutrition}>
+                            <CartesianGrid vertical={false} stroke="var(--grid)" />
+                            <XAxis dataKey="day" stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                            <YAxis stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                             <Tooltip />
-                            <Bar dataKey="calories" fill="#f97316" name="Calories" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="protein" fill="#10b981" name="Protein (g)" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="carbs" fill="#3b82f6" name="Carbs (g)" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="fat" fill="#a855f7" name="Fat (g)" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
+                            <Legend iconType="circle" iconSize={9} />
+                            <Bar dataKey="protein" fill="var(--c1)" name="Protein (g)" radius={[4, 4, 0, 0]} maxBarSize={14} />
+                            <Bar dataKey="carbs" fill="var(--c2)" name="Carbs (g)" radius={[4, 4, 0, 0]} maxBarSize={14} />
+                            <Bar dataKey="fat" fill="var(--c3)" name="Fat (g)" radius={[4, 4, 0, 0]} maxBarSize={14} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
                 </div>
             </div>
         </div>

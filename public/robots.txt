@@ -1,0 +1,6 @@
+# Private pages are kept out of search with a noindex header (firebase.json),
+# not blocked here: Google has to be able to fetch a page to see its noindex.
+User-agent: *
+Allow: /
+
+Sitemap: https://personal-management-dash-9b45a.web.app/sitemap.xml

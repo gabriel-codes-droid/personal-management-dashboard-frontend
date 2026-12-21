@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { transactions as txApi, Transaction, savingsGoals as goalsApi, SavingsGoal } from './api';
+import { track } from './tracking';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
     AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
-    PieChart, Pie, Cell, CartesianGrid, BarChart, Bar, LineChart, Line
+    PieChart, Pie, Cell, CartesianGrid, BarChart, Bar, LineChart, Line, Legend
 } from 'recharts';
 import {
   Briefcase, ChefHat, Car, ShoppingBag, FileText, Film, Heart, Circle,
-  ArrowUpRight, ArrowDownRight, X, Target,
+  ArrowUpRight, ArrowDownRight, X, Target, Wallet,
 } from 'lucide-react';
 
 const CATS = [
@@ -48,11 +49,11 @@ const fmtShortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined,
 
 const catColor = (key: string) => {
     const colors: Record<string, string> = {
-        salary: '#10b981', food: '#f97316', transport: '#3b82f6',
-        shopping: '#ec4899', bills: '#ef4444', entertainment: '#a855f7',
-        health: '#06b6d4', other: '#64748b'
+        salary: 'var(--c1)', food: 'var(--c2)', transport: 'var(--c3)',
+        shopping: 'var(--c4)', bills: 'var(--c5)', entertainment: 'var(--c6)',
+        health: 'var(--c7)', other: 'var(--c8)'
     };
-    return colors[key] || '#64748b';
+    return colors[key] || 'var(--c8)';
 };
 
 function Finance() {
@@ -105,6 +106,7 @@ function Finance() {
                 target: Number(goalTarget),
                 deadline: goalDeadline || undefined,
             });
+            track('add_savings_goal');
             setGoalName('');
             setGoalTarget('');
             setGoalDeadline('');
@@ -144,6 +146,7 @@ function Finance() {
         if (type === 'income' && amt < 0) amt = Math.abs(amt);
         try {
             await txApi.create({ description: description.trim(), amount: amt, category, type });
+            track('add_transaction', { entry_type: type });
             setDescription('');
             setAmount('');
             await reload();
@@ -225,10 +228,10 @@ function Finance() {
 
             <div className="grid grid-3 mb-md">
                 <div className="kpi finance">
-                    <div className="kpi-icon"><Circle size={18} /></div>
+                    <div className="kpi-icon"><Wallet size={18} /></div>
                     <div className="kpi-label">Balance</div>
-                    <div className="kpi-value" style={{ color: totalBalance >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-                        ${Math.abs(totalBalance).toFixed(2)}
+                    <div className="kpi-value">
+                        {totalBalance < 0 ? '-' : ''}${Math.abs(totalBalance).toFixed(2)}
                     </div>
                     <div className="kpi-sub muted">{transactions.length} transactions</div>
                 </div>
@@ -297,15 +300,15 @@ function Finance() {
                             <AreaChart data={series}>
                                 <defs>
                                     <linearGradient id="finGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.45} />
-                                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="var(--c1)" stopOpacity={0.28} />
+                                        <stop offset="95%" stopColor="var(--c1)" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#232938" />
-                                <XAxis dataKey="day" stroke="#5b6377" tick={{ fontSize: 11 }} />
-                                <YAxis stroke="#5b6377" tick={{ fontSize: 11 }} />
+                                <CartesianGrid vertical={false} stroke="var(--grid)" />
+                                <XAxis dataKey="day" stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                                <YAxis stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <Tooltip />
-                                <Area type="monotone" dataKey="balance" stroke="#3b82f6" strokeWidth={2} fill="url(#finGrad)" />
+                                <Area type="monotone" dataKey="balance" stroke="var(--c1)" strokeWidth={2} fill="url(#finGrad)" />
                             </AreaChart>
                         </ResponsiveContainer>
                     </div>
@@ -323,13 +326,18 @@ function Finance() {
                         ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
-                                    <Pie data={expenseByCat} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={85} paddingAngle={2}>
+                                    <Pie isAnimationActive={false} data={expenseByCat} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={85} paddingAngle={2}>
                                         {expenseByCat.map((d, i) => <Cell key={i} fill={catColor(CATS.find(c => c.label === d.name)?.key ?? '')} />)}
                                     </Pie>
                                     <Tooltip />
                                 </PieChart>
                             </ResponsiveContainer>
                         )}
+                    </div>
+                    <div className="legend-row">
+                        {expenseByCat.map(d => (
+                            <span key={d.name}><span className="swatch" style={{ background: catColor(CATS.find(c => c.label === d.name)?.key ?? '') }} />{d.name} ${d.value.toFixed(0)}</span>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -345,12 +353,13 @@ function Finance() {
                     <div style={{ width: '100%', height: 240 }}>
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={incomeExpenseData}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#232938" />
-                                <XAxis dataKey="day" stroke="#5b6377" tick={{ fontSize: 11 }} />
-                                <YAxis stroke="#5b6377" tick={{ fontSize: 11 }} />
+                                <CartesianGrid vertical={false} stroke="var(--grid)" />
+                                <XAxis dataKey="day" stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                                <YAxis stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <Tooltip />
-                                <Bar dataKey="income" fill="#10b981" name="Income" radius={[4, 4, 0, 0]} />
-                                <Bar dataKey="expense" fill="#ef4444" name="Expense" radius={[4, 4, 0, 0]} />
+                                <Legend iconType="circle" iconSize={9} />
+                                <Bar dataKey="income" fill="var(--income)" maxBarSize={24} name="Income" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="expense" fill="var(--expense)" maxBarSize={24} name="Expense" radius={[4, 4, 0, 0]} />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
@@ -365,13 +374,14 @@ function Finance() {
                     <div style={{ width: '100%', height: 240 }}>
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={monthlyData}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#232938" />
-                                <XAxis dataKey="month" stroke="#5b6377" tick={{ fontSize: 11 }} />
-                                <YAxis stroke="#5b6377" tick={{ fontSize: 11 }} />
+                                <CartesianGrid vertical={false} stroke="var(--grid)" />
+                                <XAxis dataKey="month" stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                                <YAxis stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <Tooltip />
-                                <Line type="monotone" dataKey="income" stroke="#10b981" strokeWidth={2} name="Income" dot={{ r: 4 }} />
-                                <Line type="monotone" dataKey="expense" stroke="#ef4444" strokeWidth={2} name="Expense" dot={{ r: 4 }} />
-                                <Line type="monotone" dataKey="savings" stroke="#3b82f6" strokeWidth={2} name="Savings" dot={{ r: 4 }} />
+                                <Legend iconType="circle" iconSize={9} />
+                                <Line type="monotone" dataKey="income" stroke="var(--income)" strokeWidth={2} name="Income" dot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="expense" stroke="var(--expense)" strokeWidth={2} name="Expense" dot={{ r: 4 }} />
+                                <Line type="monotone" dataKey="savings" stroke="var(--c3)" strokeWidth={2} name="Savings" dot={{ r: 4 }} />
                             </LineChart>
                         </ResponsiveContainer>
                     </div>
@@ -417,21 +427,22 @@ function Finance() {
                                 ? Math.max(0, Math.ceil((new Date(g.deadline).getTime() - Date.now()) / 86400000))
                                 : null;
                             return (
-                                <div key={g._id || g.id} className="card" style={{ background: 'var(--surface-1)' }}>
+                                <div key={g._id || g.id} className="card">
                                     <div className="card-header">
                                         <div className="card-title" style={{ fontSize: 15 }}>{g.name}</div>
-                                        <button className="btn ghost sm" onClick={() => removeGoal(g._id || g.id)}><X size={12} /></button>
+                                        <button className="btn ghost sm" aria-label={`Delete goal ${g.name}`} onClick={() => removeGoal(g._id || g.id)}><X size={12} /></button>
                                     </div>
                                     <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
                                         ${g.current.toFixed(2)} of ${g.target.toFixed(2)}
-                                        {daysLeft !== null && ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+                                        {daysLeft !== null && `, ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
                                     </div>
-                                    <div style={{ height: 8, borderRadius: 4, background: 'var(--surface-2, #1e2433)', overflow: 'hidden', marginBottom: 12 }}>
-                                        <div style={{ height: '100%', width: `${pct}%`, background: 'var(--success)', transition: 'width 0.3s' }} />
+                                    <div className="progress" style={{ marginBottom: 14 }}>
+                                        <div className="progress-bar" style={{ width: `${pct}%` }} />
                                     </div>
-                                    <div className="form-row">
+                                    <div className="form-row tight">
                                         <div className="field">
                                             <input
+                                                aria-label={`Amount to add to ${g.name}`}
                                                 className="input"
                                                 type="number"
                                                 placeholder="Add funds"
@@ -487,21 +498,22 @@ function Finance() {
                                 <tr key={t._id}>
                                     <td>
                                         <span className={'badge ' + (t.amount >= 0 ? 'success' : 'danger')}>
-                                            {t.amount >= 0 ? <><ArrowUpRight size={11} className="inline mr-1" /> IN</> : <><ArrowDownRight size={11} className="inline mr-1" /> OUT</>}
+                                            {t.amount >= 0 ? <><ArrowUpRight size={11} className="inline mr-1" /> In</> : <><ArrowDownRight size={11} className="inline mr-1" /> Out</>}
                                         </span>
                                     </td>
                                     <td style={{ color: 'var(--text-0)', fontWeight: 500 }}>{t.description}</td>
                                     <td>
-                                        <span className="badge" style={{ background: catColor(t.category) + '22', color: catColor(t.category) }}>
+                                        <span className="badge">
+                                            <span className="dot" style={{ background: catColor(t.category) }} />
                                             {CATS.find(c => c.key === t.category)?.label || t.category}
                                         </span>
                                     </td>
                                     <td className="muted">{new Date(t.createdAt).toLocaleDateString()}</td>
                                     <td style={{ textAlign: 'right' }} className={t.amount >= 0 ? 'amount-positive' : 'amount-negative'}>
-                                        {t.amount >= 0 ? '+' : ''}${Math.abs(t.amount).toFixed(2)}
+                                        {t.amount >= 0 ? '+' : '-'}${Math.abs(t.amount).toFixed(2)}
                                     </td>
                                     <td>
-                                        <button className="btn ghost sm" onClick={() => removeTransaction(t._id || t.id)}><X size={12} /></button>
+                                        <button className="btn ghost sm" aria-label={`Delete ${t.description}`} onClick={() => removeTransaction(t._id || t.id)}><X size={12} /></button>
                                     </td>
                                 </tr>
                             ))}

@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Circle, ArrowUpRight, ArrowDownRight, Check, Clock,
 } from 'lucide-react';
 import { iconFromKey } from './notificationIcons';
 import { transactions as txApi, meals as mealApi, activities as actApi, Transaction, Meal, Activity, AppNotification } from './api';
+import { useAuth } from './auth';
 import { notificationService } from './notificationService';
 import {
     AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -28,41 +29,13 @@ const dayBucket = (date: string) => {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 };
 
-/** Small hook that measures a container ref and returns { width, height }.
- *  Falls back to the initial style dimensions if the container isn't visible yet. */
-function useContainerSize(ref: React.RefObject<HTMLDivElement | null>, defaultW: number, defaultH: number) {
-    const [size, setSize] = useState({ width: defaultW, height: defaultH });
-
-    useLayoutEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const ro = new ResizeObserver((entries) => {
-            const { width, height } = entries[0].contentRect;
-            setSize({ width: Math.max(0, width), height: Math.max(0, height) });
-        });
-        ro.observe(el);
-        const rect = el.getBoundingClientRect();
-        setSize({ width: Math.max(0, rect.width), height: Math.max(0, rect.height) });
-        return () => ro.disconnect();
-    }, []);
-
-    return size;
-}
-
 function Home() {
+    const { user } = useAuth();
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [meals, setMeals] = useState<Meal[]>([]);
     const [activities, setActivities] = useState<Activity[]>([]);
     const [loading, setLoading] = useState(true);
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
-
-    const chart1Ref = useRef<HTMLDivElement>(null);
-    const chart2Ref = useRef<HTMLDivElement>(null);
-    const chart3Ref = useRef<HTMLDivElement>(null);
-
-    const chart1Size = useContainerSize(chart1Ref, 400, 240);
-    const chart2Size = useContainerSize(chart2Ref, 400, 240);
-    const chart3Size = useContainerSize(chart3Ref, 400, 220);
 
     useEffect(() => {
         (async () => {
@@ -113,11 +86,11 @@ function Home() {
     const totalCals = meals.reduce((s, m) => s + Number(m.calories), 0);
     const doneActivities = activities.filter(a => a.done).length;
 
-    const success = '#10b981';
-    const warning = '#f59e0b';
-    const danger = '#ef4444';
-    const finance = '#3b82f6';
-    const mealsColor = '#f97316';
+    const success = 'var(--success)';
+    const warning = 'var(--warning)';
+    const danger = 'var(--danger)';
+    const finance = 'var(--c1)';
+    const mealsColor = 'var(--meals)';
 
     const calLevel = totalCals <= 2000 ? { label: 'Healthy', color: success }
         : totalCals <= 2500 ? { label: 'Moderate', color: warning }
@@ -126,7 +99,7 @@ function Home() {
         : totalBalance > 100 ? { label: 'Low', color: warning }
         : totalBalance > 0 ? { label: 'Critical', color: warning }
         : { label: 'Danger', color: danger };
-    const actLevel = activities.length === 0 ? { label: 'No activities', color: '#5b6377' }
+    const actLevel = activities.length === 0 ? { label: 'No activities', color: 'var(--text-3)' }
         : doneActivities === activities.length ? { label: 'All done', color: success }
         : (activities.length - doneActivities) <= 2 ? { label: 'Low load', color: success }
         : (activities.length - doneActivities) <= 4 ? { label: 'Moderate', color: warning }
@@ -149,15 +122,15 @@ function Home() {
     });
 
     const categoryData = [
-        { name: 'Income', value: totalIncome, color: success },
-        { name: 'Expense', value: totalExpense, color: danger },
+        { name: 'Income', value: totalIncome, color: 'var(--income)' },
+        { name: 'Expense', value: totalExpense, color: 'var(--expense)' },
     ].filter(x => x.value > 0);
 
     const feed = [
         ...transactions.slice(0, 5).map(t => ({
         type: 'finance', icon: t.amount >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />,
             text: t.description || (t.amount >= 0 ? 'Income' : 'Expense'),
-            meta: (t.amount >= 0 ? '+' : '') + '$' + t.amount,
+            meta: (t.amount >= 0 ? '+' : '-') + '$' + Math.abs(t.amount),
             color: t.amount >= 0 ? success : danger,
             ts: new Date(t.createdAt).getTime()
         })),
@@ -181,13 +154,13 @@ function Home() {
 
     return (
         <div>
-            <div className="section-title">Dashboard Overview</div>
+            <div className="section-title">Hello{user?.username ? `, ${user.username}` : ''}</div>
             <div className="section-sub">
-                Welcome back. Here's a snapshot of your finance, nutrition, and activity today.
+                Here is where your money, meals and activities stand.
             </div>
 
-            <div className="grid grid-4 mb-md">
-                <div className="kpi finance">
+            <div className="grid grid-kpi mb-md">
+                <div className="kpi lead">
                     <div className="kpi-header">
                         <div className="kpi-label">Total Balance</div>
                         <span className={'trend-badge ' + (totalBalance >= 0 ? 'up' : 'down')}>
@@ -195,8 +168,8 @@ function Home() {
                             {finLevel.label}
                         </span>
                     </div>
-                    <div className="kpi-value" style={{ color: totalBalance >= 0 ? success : danger }}>
-                        ${Math.abs(totalBalance).toFixed(2)}
+                    <div className="kpi-value">
+                        {totalBalance < 0 ? '-' : ''}${Math.abs(totalBalance).toFixed(2)}
                     </div>
                     <div className="kpi-trend">
                         {totalBalance >= 0 ? <ArrowUpRight /> : <ArrowDownRight />}
@@ -239,15 +212,15 @@ function Home() {
 
                 <div className="kpi accent">
                     <div className="kpi-header">
-                        <div className="kpi-label">Income · Expense</div>
+                        <div className="kpi-label">Income and expense</div>
                         <span className={'trend-badge ' + (totalIncome >= totalExpense ? 'up' : 'down')}>
                             {totalIncome >= totalExpense ? <ArrowUpRight /> : <ArrowDownRight />}
-                            {totalIncome >= totalExpense ? 'net positive' : 'net negative'}
+                            {totalIncome >= totalExpense ? 'Net positive' : 'Net negative'}
                         </span>
                     </div>
-                    <div className="kpi-value" style={{ fontSize: 18, display: 'flex', gap: 12, alignItems: 'baseline' }}>
+                    <div className="kpi-value pair">
                         <span style={{ color: success }}>+${totalIncome.toFixed(0)}</span>
-                        <span style={{ color: danger }}>−${totalExpense.toFixed(0)}</span>
+                        <span style={{ color: danger }}>-${totalExpense.toFixed(0)}</span>
                     </div>
                     <div className="kpi-desc">Lifetime totals</div>
                 </div>
@@ -260,20 +233,20 @@ function Home() {
                             <div className="card-title">Balance Trend</div>
                             <div className="card-sub">Cumulative balance over the last 7 days</div>
                         </div>
-                        <span className="badge info"><span className="dot"></span> 7d</span>
+                        <span className="badge">7 days</span>
                     </div>
-                    <div ref={chart1Ref} style={{ width: '100%', height: 240 }}>
-                        <ResponsiveContainer width={chart1Size.width} height={chart1Size.height}>
+                    <div style={{ width: '100%', height: 240 }}>
+                        <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={balanceSeries}>
                                 <defs>
                                     <linearGradient id="balGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor={finance} stopOpacity={0.45} />
+                                        <stop offset="5%" stopColor={finance} stopOpacity={0.28} />
                                         <stop offset="95%" stopColor={finance} stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#232938" />
-                                <XAxis dataKey="day" stroke="#5b6377" tick={{ fontSize: 11 }} />
-                                <YAxis stroke="#5b6377" tick={{ fontSize: 11 }} />
+                                <CartesianGrid vertical={false} stroke="var(--grid)" />
+                                <XAxis dataKey="day" stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                                <YAxis stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <Tooltip />
                                 <Area type="monotone" dataKey="balance" stroke={finance} strokeWidth={2} fill="url(#balGrad)" />
                             </AreaChart>
@@ -288,13 +261,13 @@ function Home() {
                             <div className="card-sub">Lifetime distribution</div>
                         </div>
                     </div>
-                    <div ref={chart2Ref} style={{ width: '100%', height: 240 }}>
+                    <div style={{ width: '100%', height: 240 }}>
                         {categoryData.length === 0 ? (
                             <div className="empty"><div className="empty-icon"><Circle size={24} /></div>No transactions yet.</div>
                         ) : (
-                            <ResponsiveContainer width={chart2Size.width} height={chart2Size.height}>
+                            <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
-                                    <Pie data={categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={3}>
+                                    <Pie isAnimationActive={false} data={categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={3}>
                                         {categoryData.map((d, i) => <Cell key={i} fill={d.color} />)}
                                     </Pie>
                                     <Tooltip />
@@ -302,12 +275,9 @@ function Home() {
                             </ResponsiveContainer>
                         )}
                     </div>
-                    <div className="row" style={{ justifyContent: 'center', gap: 14, marginTop: 4 }}>
+                    <div className="legend-row">
                         {categoryData.map(d => (
-                            <div key={d.name} className="row" style={{ gap: 6, fontSize: 12 }}>
-                                <span style={{ width: 8, height: 8, borderRadius: 2, background: d.color }} />
-                                <span className="muted">{d.name}</span>
-                            </div>
+                            <span key={d.name}><span className="swatch" style={{ background: d.color }} />{d.name} ${d.value.toFixed(0)}</span>
                         ))}
                     </div>
                 </div>
@@ -321,14 +291,14 @@ function Home() {
                             <div className="card-sub">Spending per day (last 7 days)</div>
                         </div>
                     </div>
-                    <div ref={chart3Ref} style={{ width: '100%', height: 220 }}>
-                        <ResponsiveContainer width={chart3Size.width} height={chart3Size.height}>
+                    <div style={{ width: '100%', height: 220 }}>
+                        <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={expenseSeries}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#232938" />
-                                <XAxis dataKey="day" stroke="#5b6377" tick={{ fontSize: 11 }} />
-                                <YAxis stroke="#5b6377" tick={{ fontSize: 11 }} />
+                                <CartesianGrid vertical={false} stroke="var(--grid)" />
+                                <XAxis dataKey="day" stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                                <YAxis stroke="var(--axis)" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                                 <Tooltip />
-                                <Bar dataKey="expense" fill="#f97316" radius={[6, 6, 0, 0]} />
+                                <Bar dataKey="expense" fill="var(--expense)" radius={[4, 4, 0, 0]} maxBarSize={36} />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
@@ -340,9 +310,10 @@ function Home() {
                             <div className="card-title">Health Insights</div>
                             <div className="card-sub">Auto-generated alerts</div>
                         </div>
-                        <Link to="/notifications" className="btn ghost sm">View all</Link>
+                        <Link to="/notifications" className="btn ghost sm" data-track="home_view_notifications">View all</Link>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {notifications.length === 0 && <div className="empty">No alerts yet. They appear as you log things.</div>}
                         {notifications.slice(0, 4).map((n, i) => (
                             <div key={i} className={'notif ' + n.type}>
                                 <div className="notif-icon">{iconFromKey(n.icon)}</div>
@@ -372,20 +343,20 @@ function Home() {
                                 <th>Item</th>
                                 <th>Module</th>
                                 <th>Detail</th>
-                                <th>Status</th>
+                                <th>When</th>
                             </tr>
                         </thead>
                         <tbody>
                             {feed.map((f, i) => (
                                 <tr key={i}>
                                     <td style={{ color: f.color, fontWeight: 700, fontSize: 16 }}>{f.icon}</td>
-                                    <td style={{ color: 'var(--text-0)', fontWeight: 500 }}>{f.text || '—'}</td>
+                                    <td style={{ color: 'var(--text-0)', fontWeight: 500 }}>{f.text || '-'}</td>
                                     <td>
                                         <span className={'badge ' + f.type}>{f.type}</span>
                                     </td>
                                     <td className="muted">{f.meta}</td>
-                                    <td>
-                                        <span className="badge info"><span className="dot"></span>{new Date(f.ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                                    <td className="muted">
+                                        {new Date(f.ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                     </td>
                                 </tr>
                             ))}

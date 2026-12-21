@@ -130,7 +130,7 @@ function Admin() {
             <div className="section-sub">Manage users and view system stats. Signed in as {currentUser?.email}.</div>
 
             {adminNotice && (
-                <div className="card" style={{ background: 'var(--success-1)', border: '1px solid var(--success)', marginBottom: 16 }}>
+                <div className="card" style={{ background: 'var(--success-soft)', borderColor: 'transparent', marginBottom: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <span style={{ fontSize: 20 }}><CheckCircle2 size={20} /></span>
                         <div>
@@ -281,8 +281,8 @@ function Admin() {
             </div>
 
             {showUserModal && selectedUser && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ background: 'var(--bg-elevated)', borderRadius: 'var(--r-md)', padding: 24, maxWidth: 500, width: '90%', maxHeight: '80vh', overflowY: 'auto' }}>
+                <div className="modal-backdrop">
+                    <div className="modal" role="dialog" aria-modal="true" aria-label="User details">
                         <div className="row between mb-md">
                             <div className="card-title">User Details</div>
                             <button className="btn ghost sm" onClick={() => setShowUserModal(false)}><X size={14} /></button>

@@ -117,14 +117,10 @@ export const checkEmailAvailability = async (): Promise<boolean> => {
 // Check username availability
 export const checkUsernameAvailability = async (username: string): Promise<boolean> => {
   // Query Firestore for existing username in users collection
-  try {
-    const usernameRef = doc(db, 'usernames', username);
-    const userSnap = await getDoc(usernameRef);
-    return !userSnap.exists();
-  } catch (error) {
-    console.error('Error checking username:', error);
-    return true; // Default to available on error
-  }
+  // Throws if the lookup is not permitted; the form then shows no hint
+  // instead of claiming the name is free.
+  const userSnap = await getDoc(doc(db, 'usernames', username));
+  return !userSnap.exists();
 };
 
 // Auth state listener

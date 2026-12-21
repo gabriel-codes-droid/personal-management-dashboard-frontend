@@ -1,4 +1,5 @@
-/* PMD uses styles.css for all styling. This file is intentionally empty
-   to override the default Vite scaffold body { display: flex; align-items: center }
-   which was constraining the dashboard to its intrinsic content width. */
+/* Tailwind (preflight + utilities) and self-hosted fonts.
+   All PMD component styles live in styles.css. */
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/bricolage-grotesque";

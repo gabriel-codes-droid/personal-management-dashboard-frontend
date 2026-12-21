@@ -1,7 +1,8 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from './auth';
-import { useTheme } from './theme';
+import AuthLayout from './AuthLayout';
+import { track } from './tracking';
 import { validateEmail } from './validation';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
@@ -9,14 +10,11 @@ import {
   EyeOff,
   AlertTriangle,
   Loader,
-  Sun,
-  Moon,
 } from 'lucide-react';
 
 function Login() {
     const navigate = useNavigate();
     const { login } = useAuth();
-    const { theme, toggle } = useTheme();
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -26,8 +24,8 @@ function Login() {
 
     const validate = (): boolean => {
         const errors: Record<string, string> = {};
-        if (!email.trim()) errors.email = 'Email is required';
-        else if (!validateEmail(email.trim())) errors.email = 'Enter a valid email address';
+        const emailError = validateEmail(email);
+        if (emailError) errors.email = emailError;
         if (!password) errors.password = 'Password is required';
         setFieldErrors(errors);
         return Object.keys(errors).length === 0;
@@ -39,6 +37,7 @@ function Login() {
         setLoading(true);
         try {
             await login(email.trim(), password);
+            track('login', { method: 'password' });
             navigate('/');
         } catch (err: any) {
             setFieldErrors({ form: getFirebaseErrorMessage(err) });
@@ -48,28 +47,17 @@ function Login() {
     };
 
     return (
-        <div className="auth-shell">
-            <button className="theme-btn auth-theme-toggle" onClick={toggle} aria-label="Toggle theme" title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
-                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            <div className="auth-card">
-                <div className="auth-brand">
-                    <div className="logo">PMD</div>
-                    <div className="name">
-                        PMD
-                        <span>Personal Management Dashboard</span>
-                    </div>
-                </div>
-
-                <div className="auth-title">Welcome back</div>
-                <div className="auth-sub">Sign in to your account to continue</div>
+        <AuthLayout>
+                <h1 className="auth-title">Welcome back</h1>
+                <div className="auth-sub">Log in to pick up where you left off.</div>
 
                 {fieldErrors.form && <div className="auth-error">{fieldErrors.form}</div>}
 
                 <form onSubmit={handleSubmit} noValidate>
                     <div className="field mb-md">
-                        <label>Email</label>
+                        <label htmlFor="email">Email</label>
                         <input
+                            id="email"
                             className={'input' + (fieldErrors.email ? ' invalid' : '')}
                             type="email"
                             placeholder="you@example.com"
@@ -82,9 +70,10 @@ function Login() {
                     </div>
 
                     <div className="field mb-md">
-                        <label>Password</label>
+                        <label htmlFor="password">Password</label>
                         <div className="input-wrap">
                             <input
+                                id="password"
                                 className={'input' + (fieldErrors.password ? ' invalid' : '')}
                                 type={showPassword ? 'text' : 'password'}
                                 placeholder="••••••••"
@@ -107,18 +96,15 @@ function Login() {
                     </div>
 
                     <button type="submit" className="btn primary auth-submit" disabled={loading}>
-                        {loading ? <><Loader size={14} className="inline mr-1 animate-spin" /> Signing in...</> : 'Sign in'}
+                        {loading ? <><Loader size={14} className="inline mr-1 animate-spin" /> Logging in...</> : 'Log in'}
                     </button>
                 </form>
 
                 <div className="auth-footer">
-                    <span className="auth-link-muted">Don't have an account? </span>
-                    <Link to="/signup" className="auth-link">Sign up</Link>
-                    <span className="auth-link-muted"> | </span>
-                    <Link to="/forgot-password" className="auth-link">Forgot password?</Link>
+                    <span>New here? <Link to="/signup" data-track="login_to_signup">Create account</Link></span>
+                    <Link to="/forgot-password">Forgot password?</Link>
                 </div>
-            </div>
-        </div>
+        </AuthLayout>
     );
 }
 

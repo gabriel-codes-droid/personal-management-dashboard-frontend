@@ -60,8 +60,8 @@ class NotificationService {
     showLocalNotification(title: string, options?: NotificationOptions): void {
         if (this.permission === 'granted') {
             new Notification(title, {
-                icon: '/vite.svg',
-                badge: '/vite.svg',
+                icon: '/icon-192.png',
+                badge: '/icon-192.png',
                 ...options
             });
         }
