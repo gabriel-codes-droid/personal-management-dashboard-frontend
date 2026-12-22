@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { meals as mealApi, Meal } from './api';
 import { track } from './tracking';
 import CountUp from './CountUp';
+import { isToday, last7Days, localDay, shortWeekday } from './dates';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
     PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend
@@ -55,6 +56,7 @@ interface NutritionData {
 
 function Meals() {
     const [meals, setMeals] = useState<Meal[]>([]);
+    const [showAll, setShowAll] = useState(false);
     const [loading, setLoading] = useState(true);
     const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
     const [loadingSearch, setLoadingSearch] = useState(false);
@@ -316,11 +318,13 @@ function Meals() {
         }
     };
 
-    const totalCalories = meals.reduce((s, m) => s + Number(m.calories), 0);
+    const mealsToday = meals.filter(m => isToday(m.createdAt));
+    const listed = showAll ? meals : mealsToday;
+    const totalCalories = mealsToday.reduce((s, m) => s + Number(m.calories), 0);
     const pct = Math.min(100, (totalCalories / DAILY_TARGET) * 100);
 
     // Calculate total nutrition
-    const totalNutrition: NutritionData = meals.reduce((acc, m) => ({
+    const totalNutrition: NutritionData = mealsToday.reduce((acc, m) => ({
         calories: acc.calories + Number(m.calories),
         protein: acc.protein + (Number(m.protein) || 0),
         carbs: acc.carbs + (Number(m.carbs) || 0),
@@ -331,13 +335,10 @@ function Meals() {
     }), { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugars: 0, sodium: 0 });
 
     // Weekly nutrition data for charts
-    const last7DaysNutrition = Array.from({ length: 7 }, (_, i) => {
-        const date = new Date();
-        date.setDate(date.getDate() - (6 - i));
-        const dateStr = date.toISOString().slice(0, 10);
-        const dayMeals = meals.filter(m => m.createdAt.startsWith(dateStr));
+    const last7DaysNutrition = last7Days().map(day => {
+        const dayMeals = meals.filter(m => localDay(m.createdAt) === day);
         return {
-            day: date.toLocaleDateString(undefined, { weekday: 'short' }),
+            day: shortWeekday(day),
             calories: dayMeals.reduce((s, m) => s + Number(m.calories), 0),
             protein: dayMeals.reduce((s, m) => s + (Number(m.protein) || 0), 0),
             carbs: dayMeals.reduce((s, m) => s + (Number(m.carbs) || 0), 0),
@@ -348,7 +349,7 @@ function Meals() {
     const cats = ['breakfast', 'lunch', 'dinner', 'snack'];
     const catData = cats.map(c => ({
         name: c.charAt(0).toUpperCase() + c.slice(1),
-        value: meals.filter(m => (m.category || 'snack') === c).reduce((s, m) => s + Number(m.calories), 0)
+        value: listed.filter(m => (m.category || 'snack') === c).reduce((s, m) => s + Number(m.calories), 0)
     })).filter(x => x.value > 0);
 
     if (loading) {
@@ -606,19 +607,22 @@ function Meals() {
                 <div className="card">
                     <div className="card-header">
                         <div>
-                            <div className="card-title">Today's Meals</div>
-                            <div className="card-sub">{meals.length} entries</div>
+                            <div className="card-title">{showAll ? 'All Meals' : "Today's Meals"}</div>
+                            <div className="card-sub">{listed.length} {listed.length === 1 ? 'entry' : 'entries'}</div>
                         </div>
+                        {meals.length > mealsToday.length && (
+                            <button className="btn ghost sm" onClick={() => setShowAll(v => !v)}>{showAll ? 'Show today' : 'Show all'}</button>
+                        )}
                     </div>
-                    {meals.length === 0 ? (
-                        <div className="empty"><div className="empty-icon"><Circle size={24} /></div>No meals yet. Add one above.</div>
+                    {listed.length === 0 ? (
+                        <div className="empty"><div className="empty-icon"><Circle size={24} /></div>No meals logged today. Add one above.</div>
                     ) : (
                         <table className="table">
                             <thead>
                                 <tr><th>Meal</th><th>Type</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th style={{ width: 50 }}></th></tr>
                             </thead>
                             <tbody>
-                                {meals.map(m => (
+                                {listed.map(m => (
                                     <tr key={m._id}>
                                         <td style={{ color: 'var(--text-0)', fontWeight: 500 }}>{m.title}</td>
                                         <td><span className="badge"><span className="dot" style={{ background: catColors[m.category] || catColors.snack }} />{m.category || 'snack'}</span></td>
@@ -638,7 +642,7 @@ function Meals() {
                     <div className="card-header">
                         <div>
                             <div className="card-title">Distribution</div>
-                            <div className="card-sub">By meal type</div>
+                            <div className="card-sub">{showAll ? 'All meals' : 'Today'}, by meal type</div>
                         </div>
                     </div>
                     <div style={{ width: '100%', height: 240 }}>

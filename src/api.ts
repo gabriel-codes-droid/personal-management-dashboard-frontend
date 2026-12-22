@@ -4,6 +4,7 @@ import { transactionOperations, Transaction } from './firebaseDb';
 import { savingsGoalOperations, SavingsGoal } from './firebaseDb';
 import { trashOperations, TrashItem } from './firebaseDb';
 import { analyticsOperations } from './firebaseAnalytics';
+import { adminOperations } from './firebaseAdmin';
 
 // Types matching the existing API
 export interface User {
@@ -137,8 +138,6 @@ export const savingsGoals = {
             ...data, 
             userId,
             current: data.current || 0,
-            deletedAt: undefined,
-            _id: '', // Will be set by Firebase
         });
     },
     update: async (id: string, data: Partial<{ name: string; target: number; current: number; deadline: string }>) => {
@@ -166,32 +165,7 @@ export const trash = {
     },
 };
 
-export const admin = {
-    listUsers: async () => {
-        throw new Error('Use client-side Firestore query in Admin component');
-    },
-    deleteUser: async (_id: string) => {
-        throw new Error('Use client-side Firestore operations in Admin component');
-    },
-    setRole: async (_id: string, _role: 'user' | 'admin') => {
-        throw new Error('Use client-side Firestore operations in Admin component');
-    },
-    banUser: async (_id: string, _banned: boolean) => {
-        throw new Error('Use client-side Firestore operations in Admin component');
-    },
-    getUserStats: async (_id: string) => {
-        throw new Error('Use client-side Firestore operations in Admin component');
-    },
-    getUserActivity: async (_id: string) => {
-        throw new Error('Use client-side Firestore operations in Admin component');
-    },
-    stats: async () => {
-        throw new Error('Use client-side Firestore operations in Admin component');
-    },
-    analytics: async () => {
-        throw new Error('Use client-side Firestore operations in Admin component');
-    },
-};
+export const admin = adminOperations;
 
 export const analytics = {
     trackEvent: async (data: { eventType: string; page?: string; action?: string; metadata?: any }) => {

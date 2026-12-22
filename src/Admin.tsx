@@ -1,12 +1,10 @@
 import {
-  Eye, X, Ban, CheckCircle2, ClipboardList, Lock, Users, Wallet, Utensils, CheckSquare, Star,
+  Eye, X, Ban, ClipboardList, Lock, Users, Wallet, Utensils, CheckSquare, Star,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { admin, User, AdminStats } from './api';
 import { useAuth } from './auth';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
-import { db } from './firebase';
 
 interface UserActivity {
     userId: string;
@@ -26,34 +24,12 @@ function Admin() {
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [showUserModal, setShowUserModal] = useState(false);
     const [userActivities, setUserActivities] = useState<UserActivity[]>([]);
-    const [adminNotice, setAdminNotice] = useState(true);
 
     const reload = async () => {
         try {
-            // Client-side implementation - fetch users directly from Firestore
-            const usersQuery = query(collection(db, 'users'), orderBy('createdAt', 'desc'));
-            const usersSnapshot = await getDocs(usersQuery);
-            const usersData = usersSnapshot.docs.map(doc => ({
-                uid: doc.id,
-                ...doc.data()
-            })) as User[];
-            
+            const [usersData, statsData] = await Promise.all([admin.listUsers(), admin.stats()]);
             setUsers(usersData);
-            
-            // Get stats from Cloud Functions
-            try {
-                const statsData = await admin.stats();
-                setStats(statsData);
-            } catch {
-                // Fallback to client-side calculation if functions fail
-                const statsData: AdminStats = {
-                    totalUsers: usersData.length,
-                    totalTransactions: 0,
-                    totalMeals: 0,
-                    totalActivities: 0
-                };
-                setStats(statsData);
-            }
+            setStats(statsData);
         } catch (err: any) {
             setError(getFirebaseErrorMessage(err));
         }
@@ -76,7 +52,7 @@ function Admin() {
     };
 
     const removeUser = async (id: string, email: string) => {
-        if (!confirm(`Delete user ${email} and ALL their data? This cannot be undone.`)) return;
+        if (!confirm(`Delete user ${email} and ALL their data? This cannot be undone.\n\nTheir email stays listed in the Firebase console under Authentication until you remove it there.`)) return;
         try {
             await admin.deleteUser(id);
             await reload();
@@ -99,9 +75,9 @@ function Admin() {
     const viewUserDetails = async (user: User) => {
         setSelectedUser(user);
         setShowUserModal(true);
+        setUserActivities([]);
         try {
-            // Fetch user activities from Cloud Functions
-            const activities = await admin.getUserActivity(user.uid) as UserActivity[];
+            const activities = await admin.getUserActivity(user.uid) ;
             setUserActivities(activities);
         } catch {
             setUserActivities([]);
@@ -128,28 +104,6 @@ function Admin() {
         <div>
             <div className="section-title">Admin Panel</div>
             <div className="section-sub">Manage users and view system stats. Signed in as {currentUser?.email}.</div>
-
-            {adminNotice && (
-                <div className="card" style={{ background: 'var(--success-soft)', borderColor: 'transparent', marginBottom: 16 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <span style={{ fontSize: 20 }}><CheckCircle2 size={20} /></span>
-                        <div>
-                            <div style={{ fontWeight: 600, marginBottom: 4 }}>Admin Panel Fully Functional</div>
-                            <div style={{ fontSize: 13 }}>
-                                Admin operations are powered by Firebase Cloud Functions with full Admin SDK privileges. 
-                                Features: view users, manage roles, ban/unban users, delete users, view activity logs, platform-wide stats.
-                            </div>
-                        </div>
-                        <button
-                            className="btn ghost sm"
-                            onClick={() => setAdminNotice(false)}
-                            style={{ marginLeft: 'auto' }}
-                        >
-                            <X size={16} />
-                        </button>
-                    </div>
-                </div>
-            )}
 
             {error && <div className="auth-error">{error}</div>}
 

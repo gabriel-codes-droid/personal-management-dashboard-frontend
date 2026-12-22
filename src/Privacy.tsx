@@ -12,6 +12,7 @@ export default function Privacy() {
 
                 <h2>What you give us</h2>
                 <p>Your username, email address, optional profile picture, and the transactions, savings goals, meals and activities you enter. They are stored in Google Firebase and used to run your dashboard.</p>
+                <p style={{ marginTop: 12 }}>The site's administrators can see your account details and your recent entries, so they can run the service and help with problems. Other users cannot.</p>
 
                 <h2>Food lookups</h2>
                 <p>When you search for a food or scan a barcode, your browser sends that search to Open Food Facts to get the nutrition data.</p>

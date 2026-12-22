@@ -196,6 +196,11 @@ exports.sendCustomEmail = functions.https.onCall(async (data, context) => {
 
   const { to, subject, body, html } = data;
 
+  // Otherwise any account could send mail to anyone from this address.
+  if (to !== context.auth.token.email) {
+    throw new functions.https.HttpsError('permission-denied', 'You can only email your own address');
+  }
+
   if (!to || !subject || !body) {
     throw new functions.https.HttpsError('invalid-argument', 'to, subject, and body are required');
   }
@@ -217,6 +222,13 @@ exports.getAdvancedAnalytics = functions.https.onCall(async (data, context) => {
 
   const { userId, days = 30 } = data;
   const targetUserId = userId || context.auth.uid;
+
+  if (targetUserId !== context.auth.uid) {
+    const caller = await admin.firestore().collection('users').doc(context.auth.uid).get();
+    if (caller.data()?.role !== 'admin') {
+      throw new functions.https.HttpsError('permission-denied', 'You can only read your own analytics');
+    }
+  }
 
   try {
     const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);

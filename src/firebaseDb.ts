@@ -20,6 +20,25 @@ const timestampToIso = (timestamp: Timestamp | null): string => {
   return timestamp.toDate().toISOString();
 };
 
+/**
+ * What a new item is stored as. Firestore rejects undefined values, and the
+ * lists only return items whose deletedAt is null, so it has to be written.
+ */
+const newItem = (data: object) => ({
+  ...Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)),
+  deletedAt: null,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+});
+
+/** Items in the trash, newest first. "Later than 1970" leaves out null. */
+const trashedItems = (name: string, userId: string) => getDocs(query(
+  collection(db, name),
+  where('userId', '==', userId),
+  where('deletedAt', '>', new Timestamp(0, 0)),
+  orderBy('deletedAt', 'desc')
+));
+
 // MEAL OPERATIONS
 export interface Meal {
   _id?: string;
@@ -63,11 +82,7 @@ export const mealOperations = {
   },
   
   async create(data: Omit<Meal, 'id' | 'createdAt' | 'updatedAt'>): Promise<Meal> {
-    const docRef = await addDoc(collection(db, this.collection), {
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const docRef = await addDoc(collection(db, this.collection), newItem(data));
     const docSnap = await getDoc(docRef);
     return {
       _id: docRef.id,
@@ -140,11 +155,7 @@ export const activityOperations = {
   },
   
   async create(data: Omit<Activity, 'id' | 'createdAt' | 'updatedAt'>): Promise<Activity> {
-    const docRef = await addDoc(collection(db, this.collection), {
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const docRef = await addDoc(collection(db, this.collection), newItem(data));
     const docSnap = await getDoc(docRef);
     return {
       _id: docRef.id,
@@ -216,11 +227,7 @@ export const transactionOperations = {
   },
   
   async create(data: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>): Promise<Transaction> {
-    const docRef = await addDoc(collection(db, this.collection), {
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const docRef = await addDoc(collection(db, this.collection), newItem(data));
     const docSnap = await getDoc(docRef);
     return {
       _id: docRef.id,
@@ -292,11 +299,7 @@ export const savingsGoalOperations = {
   },
   
   async create(data: Omit<SavingsGoal, 'id' | 'createdAt' | 'updatedAt'>): Promise<SavingsGoal> {
-    const docRef = await addDoc(collection(db, this.collection), {
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    const docRef = await addDoc(collection(db, this.collection), newItem(data));
     const docSnap = await getDoc(docRef);
     return {
       _id: docRef.id,
@@ -350,16 +353,9 @@ export const trashOperations = {
     
     for (const coll of collections) {
       try {
-        // Query for items where deletedAt exists (is not null)
-        const q = query(
-          collection(db, coll),
-          where('userId', '==', userId),
-          orderBy('deletedAt', 'desc')
-        );
-        const snapshot = await getDocs(q);
+        const snapshot = await trashedItems(coll, userId);
         
         const items = snapshot.docs
-          .filter(doc => doc.data().deletedAt !== null && doc.data().deletedAt !== undefined)
           .map(doc => {
             const data = doc.data();
             let itemType: TrashItem['itemType'];
@@ -369,7 +365,7 @@ export const trashOperations = {
             if (coll === 'transactions') {
               itemType = 'transaction';
               title = data.description;
-              details = `${data.type === 'income' ? '+' : '-'}$${data.amount}`;
+              details = `${data.type === 'income' ? '+' : '-'}$${Math.abs(data.amount).toFixed(2)}`;
             } else if (coll === 'meals') {
               itemType = 'meal';
               title = data.title;
@@ -416,12 +412,7 @@ export const trashOperations = {
     const collections = ['transactions', 'meals', 'activities'];
     
     for (const coll of collections) {
-      const q = query(
-        collection(db, coll),
-        where('userId', '==', userId),
-        where('deletedAt', '!=', null)
-      );
-      const snapshot = await getDocs(q);
+      const snapshot = await trashedItems(coll, userId);
       
       for (const doc of snapshot.docs) {
         await deleteDoc(doc.ref);

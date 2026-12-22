@@ -7,28 +7,12 @@ import { iconFromKey } from './notificationIcons';
 import { transactions as txApi, meals as mealApi, activities as actApi, Transaction, Meal, Activity, AppNotification } from './api';
 import { useAuth } from './auth';
 import CountUp from './CountUp';
+import { isToday, last7Days, localDay, shortWeekday, startOfDay } from './dates';
 import { notificationService } from './notificationService';
 import {
     AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
     PieChart, Pie, Cell, BarChart, Bar, CartesianGrid
 } from 'recharts';
-
-const last7Days = (): string[] => {
-    const days: string[] = [];
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        days.push(d.toISOString().slice(0, 10));
-    }
-    return days;
-};
-
-const fmtShortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short' });
-
-const dayBucket = (date: string) => {
-    const d = new Date(date);
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-};
 
 function Home() {
     const { user } = useAuth();
@@ -86,7 +70,8 @@ function Home() {
     const totalBalance = transactions.reduce((s, t) => s + t.amount, 0);
     const totalIncome = transactions.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
     const totalExpense = transactions.filter(t => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
-    const totalCals = meals.reduce((s, m) => s + Number(m.calories), 0);
+    const mealsToday = meals.filter(m => isToday(m.createdAt));
+    const totalCals = mealsToday.reduce((s, m) => s + Number(m.calories), 0);
     const doneActivities = activities.filter(a => a.done).length;
 
     const success = 'var(--success)';
@@ -110,18 +95,17 @@ function Home() {
 
     const days = last7Days();
     const balanceSeries = days.map(iso => {
-        const cutoff = new Date(iso).setHours(23, 59, 59, 999);
+        const cutoff = startOfDay(iso).setHours(23, 59, 59, 999);
         const sum = transactions
             .filter(t => new Date(t.createdAt).getTime() <= cutoff)
             .reduce((s, t) => s + t.amount, 0);
-        return { day: fmtShortDay(iso), balance: sum };
+        return { day: shortWeekday(iso), balance: sum };
     });
     const expenseSeries = days.map(iso => {
-        const start = new Date(iso).setHours(0, 0, 0, 0);
         const sum = transactions
-            .filter(t => t.amount < 0 && dayBucket(t.createdAt) === start)
+            .filter(t => t.amount < 0 && localDay(t.createdAt) === iso)
             .reduce((s, t) => s + Math.abs(t.amount), 0);
-        return { day: fmtShortDay(iso), expense: sum };
+        return { day: shortWeekday(iso), expense: sum };
     });
 
     const categoryData = [
@@ -192,7 +176,7 @@ function Home() {
                     <div className="kpi-value"><CountUp value={totalCals} /></div>
                     <div className="kpi-trend">
                         {calLevel.label === 'Healthy' ? <ArrowUpRight /> : <ArrowDownRight />}
-                        {meals.length} meal{meals.length === 1 ? '' : 's'} logged
+                        {mealsToday.length} meal{mealsToday.length === 1 ? '' : 's'} logged
                     </div>
                     <div className="kpi-desc">Calories consumed today</div>
                 </div>
@@ -210,7 +194,7 @@ function Home() {
                         {doneActivities === activities.length && activities.length > 0 ? <ArrowUpRight /> : <ArrowDownRight />}
                         {activities.length - doneActivities} remaining
                     </div>
-                    <div className="kpi-desc">Tasks completed today</div>
+                    <div className="kpi-desc">Completed across your schedule</div>
                 </div>
 
                 <div className="kpi accent">

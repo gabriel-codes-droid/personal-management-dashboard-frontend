@@ -1,3 +1,4 @@
+import { isToday } from './dates';
 import { AppNotification } from './api';
 
 type IconKey = 'mail' | 'warning' | 'creditcard' | 'barChart' | 'alertOctagon'
@@ -116,7 +117,8 @@ class NotificationService {
         return notifications;
     }
 
-    generateMealNotifications(meals: any[]): AppNotification[] {
+    generateMealNotifications(allMeals: any[]): AppNotification[] {
+        const meals = allMeals.filter(m => isToday(m.createdAt));
         const notifications: AppNotification[] = [];
         const totalCalories = meals.reduce((s, m) => s + Number(m.calories), 0);
         const DAILY_TARGET = 2000;

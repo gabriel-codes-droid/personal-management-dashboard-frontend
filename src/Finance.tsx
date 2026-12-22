@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { transactions as txApi, Transaction, savingsGoals as goalsApi, SavingsGoal } from './api';
 import { track } from './tracking';
 import CountUp from './CountUp';
+import { last7Days, shortWeekday, startOfDay } from './dates';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
     AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -23,16 +24,6 @@ const CATS = [
     { key: 'other', label: 'Other', icon: <Circle size={14} /> },
 ];
 
-const last7Days = (): string[] => {
-    const days: string[] = [];
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        days.push(d.toISOString().slice(0, 10));
-    }
-    return days;
-};
-
 const last6Months = (): Array<{ month: string; year: number }> => {
     const months: Array<{ month: string; year: number }> = [];
     for (let i = 5; i >= 0; i--) {
@@ -45,8 +36,6 @@ const last6Months = (): Array<{ month: string; year: number }> => {
     }
     return months;
 };
-
-const fmtShortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short' });
 
 const catColor = (key: string) => {
     const colors: Record<string, string> = {
@@ -152,7 +141,7 @@ function Finance() {
             setAmount('');
             await reload();
         } catch (e: any) {
-            setError(e.response?.data?.message || 'Failed to add transaction.');
+            setError(getFirebaseErrorMessage(e));
         }
     };
 
@@ -178,8 +167,8 @@ function Finance() {
 
     const days = last7Days();
     const series = days.map(iso => {
-        const cutoff = new Date(iso).setHours(23, 59, 59, 999);
-        return { day: fmtShortDay(iso), balance: transactions.filter(t => new Date(t.createdAt).getTime() <= cutoff).reduce((s, t) => s + t.amount, 0) };
+        const cutoff = startOfDay(iso).setHours(23, 59, 59, 999);
+        return { day: shortWeekday(iso), balance: transactions.filter(t => new Date(t.createdAt).getTime() <= cutoff).reduce((s, t) => s + t.amount, 0) };
     });
 
     const expenseByCat = CATS.map(c => ({
@@ -202,15 +191,15 @@ function Finance() {
 
     // Income vs Expense trend
     const incomeExpenseData = days.map(iso => {
-        const start = new Date(iso).setHours(0, 0, 0, 0);
-        const end = new Date(iso).setHours(23, 59, 59, 999);
+        const start = startOfDay(iso).setHours(0, 0, 0, 0);
+        const end = startOfDay(iso).setHours(23, 59, 59, 999);
         const dayTransactions = transactions.filter(t => {
             const ts = new Date(t.createdAt).getTime();
             return ts >= start && ts <= end;
         });
         const income = dayTransactions.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
         const expense = dayTransactions.filter(t => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
-        return { day: fmtShortDay(iso), income, expense };
+        return { day: shortWeekday(iso), income, expense };
     });
 
     if (loading) {
