@@ -1,6 +1,6 @@
 import { useState, FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { auth } from './api';
+import AuthLink from './AuthLink';
 import AuthLayout from './AuthLayout';
 import { validateEmail } from './validation';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
@@ -58,7 +58,7 @@ function ForgotPassword() {
                 </>
             )}
             <div className="auth-footer">
-                <span>Remembered it? <Link to="/login">Log in</Link></span>
+                <span>Remembered it? <AuthLink to="/login">Log in</AuthLink></span>
             </div>
         </AuthLayout>
     );

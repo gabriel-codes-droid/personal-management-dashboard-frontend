@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
+    const { pathname } = useLocation();
     return (
-        <div className="auth-shell">
+        <div className="auth-shell" data-path={pathname.replace(/\/+$/, '')}>
             <main className="auth-main">
                 <div className="auth-top">
                     <Link to="/" className="brand" aria-label="PMD home"><Logo size={30} /> PMD</Link>

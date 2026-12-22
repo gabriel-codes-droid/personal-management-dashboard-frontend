@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AuthLink from './AuthLink';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 
@@ -17,8 +18,8 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
                     </nav>
                     <div className="actions">
                         <ThemeToggle />
-                        <Link to="/login" className="btn ghost login-link" data-track="nav_login">Log in</Link>
-                        <Link to="/signup" className="btn primary" data-track="nav_signup">Create account</Link>
+                        <AuthLink to="/login" className="btn ghost login-link" data-track="nav_login">Log in</AuthLink>
+                        <AuthLink to="/signup" className="btn primary" data-track="nav_signup">Create account</AuthLink>
                     </div>
                 </div>
             </header>
@@ -28,7 +29,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
                     <span>PMD, Personal Management Dashboard</span>
                     <nav aria-label="Footer">
                         <Link to="/privacy">Privacy</Link>
-                        <Link to="/login" data-track="footer_login">Log in</Link>
+                        <AuthLink to="/login" data-track="footer_login">Log in</AuthLink>
                     </nav>
                 </div>
             </footer>

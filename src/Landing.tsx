@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { CookingPot, PencilLine, Plus, ScanBarcode, Search } from 'lucide-react';
+import AuthLink from './AuthLink';
 import SiteChrome from './SiteChrome';
 import DayScene from './DayScene';
 
@@ -43,8 +43,8 @@ export default function Landing() {
                 <div className="hero-side">
                     <p>Log what you spend, eat and get done. PMD keeps all three on one dashboard. Drag the time below to try a sample day.</p>
                     <div className="cta">
-                        <Link to="/signup" className="btn primary lg" data-track="hero_signup">Create account</Link>
-                        <Link to="/login" className="btn ghost lg" data-track="hero_login">Log in</Link>
+                        <AuthLink to="/signup" className="btn primary lg" data-track="hero_signup">Create account</AuthLink>
+                        <AuthLink to="/login" className="btn ghost lg" data-track="hero_login">Log in</AuthLink>
                     </div>
                 </div>
                 <DayScene />
@@ -110,7 +110,7 @@ export default function Landing() {
             <section className="wrap closing">
                 <div className="reveal">
                     <h2>Start with today's spending and lunch</h2>
-                    <Link to="/signup" className="btn lg" data-track="closing_signup">Create account</Link>
+                    <AuthLink to="/signup" className="btn lg" data-track="closing_signup">Create account</AuthLink>
                 </div>
             </section>
         </SiteChrome>

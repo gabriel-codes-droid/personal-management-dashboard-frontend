@@ -1,11 +1,12 @@
 import { useState, useEffect, FormEvent, type ChangeEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
+import AuthLink from './AuthLink';
 import AuthLayout from './AuthLayout';
 import { track } from './tracking';
 import { validateUsername, validateEmail, validatePassword, passwordStrength, PasswordStrength } from './validation';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
-import { AlertTriangle, Check, Eye, EyeOff, Loader } from 'lucide-react';
+import { AlertTriangle, Check, Eye, EyeOff } from 'lucide-react';
 
 type AvailabilityStatus = 'unknown' | 'checking' | 'available' | 'taken';
 
@@ -175,7 +176,7 @@ function Signup() {
                         {fieldErrors.email
                             ? <div className="field-error"><AlertTriangle size={14} /> {fieldErrors.email}</div>
                             : emailStatus === 'taken'
-                                ? <div className="field-error"><AlertTriangle size={14} /> This email is already registered. <Link to="/login">Log in?</Link></div>
+                                ? <div className="field-error"><AlertTriangle size={14} /> This email is already registered. <AuthLink to="/login">Log in?</AuthLink></div>
                                 : null
                         }
                     </div>
@@ -241,12 +242,12 @@ function Signup() {
                         {fieldErrors.confirm && <div className="field-error"><AlertTriangle size={14} /> {fieldErrors.confirm}</div>}
                     </div>
                     <button type="submit" className="btn primary auth-submit" disabled={loading}>
-                        {loading ? <><Loader size={15} className="animate-spin" /> Creating account...</> : 'Create account'}
+                        {loading ? <><span className="bars" aria-hidden="true"><b /><b /><b /></span> Creating account...</> : 'Create account'}
                     </button>
                 </form>
 
                 <div className="auth-footer">
-                    <span>Already have an account? <Link to="/login">Log in</Link></span>
+                    <span>Already have an account? <AuthLink to="/login">Log in</AuthLink></span>
                 </div>
         </AuthLayout>
     );

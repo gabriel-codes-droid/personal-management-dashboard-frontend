@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from './auth';
+import AuthLink from './AuthLink';
 import AuthLayout from './AuthLayout';
 import { track } from './tracking';
 import { validateEmail } from './validation';
@@ -9,7 +10,6 @@ import {
   Eye,
   EyeOff,
   AlertTriangle,
-  Loader,
 } from 'lucide-react';
 
 function Login() {
@@ -51,7 +51,7 @@ function Login() {
                 <h1 className="auth-title">Welcome back</h1>
                 <div className="auth-sub">Log in to pick up where you left off.</div>
 
-                {fieldErrors.form && <div className="auth-error">{fieldErrors.form}</div>}
+                {fieldErrors.form && <div className="auth-error" role="alert">{fieldErrors.form}</div>}
 
                 <form onSubmit={handleSubmit} noValidate>
                     <div className="field mb-md">
@@ -96,12 +96,12 @@ function Login() {
                     </div>
 
                     <button type="submit" className="btn primary auth-submit" disabled={loading}>
-                        {loading ? <><Loader size={14} className="inline mr-1 animate-spin" /> Logging in...</> : 'Log in'}
+                        {loading ? <><span className="bars" aria-hidden="true"><b /><b /><b /></span> Logging in...</> : 'Log in'}
                     </button>
                 </form>
 
                 <div className="auth-footer">
-                    <span>New here? <Link to="/signup" data-track="login_to_signup">Create account</Link></span>
+                    <span>New here? <AuthLink to="/signup" data-track="login_to_signup">Create account</AuthLink></span>
                     <Link to="/forgot-password">Forgot password?</Link>
                 </div>
         </AuthLayout>

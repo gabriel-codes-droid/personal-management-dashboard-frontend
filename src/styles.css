@@ -363,6 +363,24 @@ html[data-theme="dark"] .sun-moon .rays { transform: rotate(60deg) scale(0); opa
 .theme-curtain svg { width: 96px; height: 96px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; animation: spin-in 0.9s var(--ease) both; }
 @keyframes spin-in { from { transform: rotate(-120deg) scale(0.4); } }
 
+/* The three logo bars that cover the page on the way to log in, sign up and
+   the dashboard. Taller than the screen so their coloured ends pass through. */
+.wipe { position: fixed; inset: 0; z-index: 140; overflow: hidden; color: #f6fbf8; }
+.wipe i { --end: #f0b429; position: absolute; top: -15vh; left: 0; width: calc(100% / 3 + 1px); height: 130vh; border-radius: 28px; background: linear-gradient(var(--end) 12vh, #0d5f46 0 calc(100% - 12vh), var(--end) 0); }
+.wipe i:nth-child(2) { --end: #e2703a; left: calc(100% / 3); }
+.wipe i:nth-child(3) { --end: #4c8fe0; left: calc(200% / 3); }
+.wipe-note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; animation: rise 0.5s var(--ease) 0.4s both; }
+.wipe-note strong { font: 650 clamp(1.9rem, 5vw, 3.4rem)/1.1 var(--font-display); letter-spacing: -0.02em; overflow-wrap: anywhere; max-width: 100%; }
+.wipe-note .bars { height: 52px; gap: 8px; margin-bottom: 12px; }
+.wipe-note .bars b { width: 13px; }
+.wipe.leaving .wipe-note { opacity: 0; transition: opacity 0.18s; animation: none; }
+
+.bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; }
+.bars b { width: 4px; height: 100%; border-radius: 99px; background: currentColor; transform: scaleY(0.5); transform-origin: bottom; }
+.bars b:nth-child(2) { transform: none; }
+.bars b:nth-child(3) { transform: scaleY(0.75); }
+@keyframes bar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: none; } }
+
 /* ==========================================================================
    Components
    ========================================================================== */
@@ -907,6 +925,18 @@ html[data-theme="dark"] .shot-light { display: none; }
   .floor { animation: drop 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
 
   /* App pages rise in, and their number tiles follow one after another. */
+  .auth-card > *, .auth-aside > * { animation: rise 0.55s var(--ease) backwards; }
+  .auth-card > :nth-child(2) { animation-delay: 0.05s; }
+  .auth-card > :nth-child(n + 3) { animation-delay: 0.1s; }
+  .auth-aside > :last-child { animation-delay: 0.12s; }
+  .auth-card > .auth-error:not(.success) { animation: nudge 0.4s; }
+  .auth-submit:active:not(:disabled) { transform: scale(0.97); }
+  .auth-submit { transition: transform 0.2s var(--ease), background 0.15s; }
+  .bars b { animation: bar 0.8s ease-in-out infinite; }
+  .bars b:nth-child(2) { animation-delay: 0.13s; }
+  .bars b:nth-child(3) { animation-delay: 0.26s; }
+  .wiping :is(.auth-card > *, .auth-aside > *, .page > div, .kpi, .progress-bar) { animation-play-state: paused; }
+
   .page > div:not(.loading-screen) { animation: rise 0.45s var(--ease) backwards; }
   .kpi { animation: rise 0.5s var(--ease) backwards; }
   .kpi:nth-child(2) { animation-delay: 0.06s; }
@@ -941,6 +971,7 @@ html[data-theme="dark"] .shot-light { display: none; }
 @keyframes drop { from { opacity: 0; transform: translateY(-140px); } }
 @keyframes fill { from { transform: scaleX(0); } }
 @keyframes pop { from { opacity: 0; transform: scale(0.94); } }
+@keyframes nudge { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
 
 @media (prefers-reduced-motion: reduce) {
