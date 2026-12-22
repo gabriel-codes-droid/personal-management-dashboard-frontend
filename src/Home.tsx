@@ -83,7 +83,8 @@ function Home() {
     const calLevel = totalCals <= 2000 ? { label: 'Healthy', color: success }
         : totalCals <= 2500 ? { label: 'Moderate', color: warning }
         : { label: 'High', color: danger };
-    const finLevel = totalBalance > 500 ? { label: 'Healthy', color: success }
+    const finLevel = transactions.length === 0 ? { label: 'New', color: 'var(--text-3)' }
+        : totalBalance > 500 ? { label: 'Healthy', color: success }
         : totalBalance > 100 ? { label: 'Low', color: warning }
         : totalBalance > 0 ? { label: 'Critical', color: warning }
         : { label: 'Danger', color: danger };
@@ -160,7 +161,7 @@ function Home() {
                     </div>
                     <div className="kpi-trend">
                         {totalBalance >= 0 ? <ArrowUpRight /> : <ArrowDownRight />}
-                        {totalBalance >= 0 ? 'Healthy balance' : 'Balance needs attention'}
+                        {transactions.length === 0 ? 'Add your first transaction' : totalBalance > 100 ? 'Healthy balance' : 'Balance needs attention'}
                     </div>
                     <div className="kpi-desc">Across all accounts</div>
                 </div>
@@ -184,7 +185,7 @@ function Home() {
                 <div className="kpi activity">
                     <div className="kpi-header">
                         <div className="kpi-label">Activities</div>
-                        <span className={'trend-badge ' + (doneActivities === activities.length && activities.length > 0 ? 'up' : 'down')}>
+                        <span className={'trend-badge ' + (activities.length === 0 ? '' : doneActivities === activities.length ? 'up' : 'down')}>
                             {doneActivities === activities.length && activities.length > 0 ? <ArrowUpRight /> : <ArrowDownRight />}
                             {actLevel.label}
                         </span>
