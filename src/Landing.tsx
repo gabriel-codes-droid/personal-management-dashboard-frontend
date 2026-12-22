@@ -2,14 +2,15 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { CookingPot, PencilLine, Plus, ScanBarcode, Search } from 'lucide-react';
 import SiteChrome from './SiteChrome';
+import DayScene from './DayScene';
 
-function Shot({ name, alt, width, height, eager = false }: { name: string; alt: string; width: number; height: number; eager?: boolean }) {
+function Shot({ name, alt, width, height }: { name: string; alt: string; width: number; height: number }) {
     // The hidden theme variant is display:none, so lazy loading skips it.
-    const common = { alt, width, height, loading: eager ? undefined : 'lazy' as const };
+    const common = { alt, width, height, loading: 'lazy' as const };
     return (
         <>
             <img {...common} className="shot-light" src={`/shots/${name}-light.webp`} />
-            <img {...common} className="shot-dark" src={`/shots/${name}-dark.webp`} loading="lazy" />
+            <img {...common} className="shot-dark" src={`/shots/${name}-dark.webp`} />
         </>
     );
 }
@@ -38,17 +39,15 @@ export default function Landing() {
     return (
         <SiteChrome>
             <section className="wrap hero">
-                <div>
-                    <h1>Run your day from one dashboard</h1>
-                    <p>PMD tracks your spending, your meals and your schedule together, so you can see how the week is going.</p>
+                <h1>Watch your day add up</h1>
+                <div className="hero-side">
+                    <p>Log what you spend, eat and get done. PMD keeps all three on one dashboard. Drag the time below to try a sample day.</p>
                     <div className="cta">
                         <Link to="/signup" className="btn primary lg" data-track="hero_signup">Create account</Link>
                         <Link to="/login" className="btn ghost lg" data-track="hero_login">Log in</Link>
                     </div>
                 </div>
-                <div className="hero-shot">
-                    <Shot name="dashboard" eager width={1440} height={900} alt="PMD dashboard with balance, calories, activities and a balance chart, filled with sample data" />
-                </div>
+                <DayScene />
             </section>
 
             <section className="wrap band" id="modules">

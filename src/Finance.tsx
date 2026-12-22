@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { transactions as txApi, Transaction, savingsGoals as goalsApi, SavingsGoal } from './api';
 import { track } from './tracking';
+import CountUp from './CountUp';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
     AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -231,14 +232,14 @@ function Finance() {
                     <div className="kpi-icon"><Wallet size={18} /></div>
                     <div className="kpi-label">Balance</div>
                     <div className="kpi-value">
-                        {totalBalance < 0 ? '-' : ''}${Math.abs(totalBalance).toFixed(2)}
+                        <CountUp value={totalBalance} format={n => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`} />
                     </div>
                     <div className="kpi-sub muted">{transactions.length} transactions</div>
                 </div>
                 <div className="kpi accent">
                     <div className="kpi-icon" style={{ background: 'var(--success-soft)', color: 'var(--success)' }}><ArrowUpRight size={18} /></div>
                     <div className="kpi-label">Income</div>
-                    <div className="kpi-value" style={{ color: 'var(--success)' }}>+${totalIncome.toFixed(2)}</div>
+                    <div className="kpi-value" style={{ color: 'var(--success)' }}>+$<CountUp value={totalIncome} format={n => n.toFixed(2)} /></div>
                     <div className="kpi-sub muted">
                         {transactions.filter(t => t.amount > 0).length} entries
                     </div>
@@ -246,7 +247,7 @@ function Finance() {
                 <div className="kpi accent">
                     <div className="kpi-icon" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}><ArrowDownRight size={18} /></div>
                     <div className="kpi-label">Expenses</div>
-                    <div className="kpi-value" style={{ color: 'var(--danger)' }}>-${totalExpense.toFixed(2)}</div>
+                    <div className="kpi-value" style={{ color: 'var(--danger)' }}>-$<CountUp value={totalExpense} format={n => n.toFixed(2)} /></div>
                     <div className="kpi-sub muted">
                         {transactions.filter(t => t.amount < 0).length} entries
                     </div>

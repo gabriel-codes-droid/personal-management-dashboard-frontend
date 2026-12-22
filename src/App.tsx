@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useCallback } from 'react';
+import { lazy, Suspense, useEffect, useState, useCallback, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import { ThemeProvider } from './theme';
@@ -68,6 +68,15 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
     const unread = notifications.filter(n => !n.read).length;
     const { user } = useAuth();
 
+    // One highlight slides between links instead of each link lighting up.
+    const { pathname } = useLocation();
+    const asideRef = useRef<HTMLElement>(null);
+    const [pill, setPill] = useState<{ top: number; height: number } | null>(null);
+    useLayoutEffect(() => {
+        const active = asideRef.current?.querySelector<HTMLElement>('.nav-link.active');
+        setPill(open && active ? { top: active.offsetTop, height: active.offsetHeight } : null);
+    }, [pathname, open, user?.role]);
+
     const link = (to: string, Icon: any, label: string, badge?: number) => (
         <NavLink to={to} end={to === '/'} onClick={onNavigate} data-track={`nav_${label.toLowerCase().replace(/\s+/g, '_')}`} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
             <Icon size={20} className="icon" />
@@ -77,7 +86,8 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
     );
 
     return (
-        <aside className={"sidebar" + (open ? "" : " collapsed")}>
+        <aside ref={asideRef} className={"sidebar" + (open ? "" : " collapsed") + (pill ? " has-pill" : "")}>
+            {pill && <div className="nav-pill" aria-hidden="true" style={{ height: pill.height, transform: `translateY(${pill.top}px)` }} />}
             <div className="sidebar-brand">
                 <Logo size={34} />
                 <div className="name">

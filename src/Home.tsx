@@ -6,6 +6,7 @@ import {
 import { iconFromKey } from './notificationIcons';
 import { transactions as txApi, meals as mealApi, activities as actApi, Transaction, Meal, Activity, AppNotification } from './api';
 import { useAuth } from './auth';
+import CountUp from './CountUp';
 import { notificationService } from './notificationService';
 import {
     AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -47,9 +48,11 @@ function Home() {
                 setMeals(ms);
                 setActivities(acs);
 
-                // Request notification permission on first load
-                await notificationService.requestPermission();
-                await notificationService.registerServiceWorker();
+                // Asked in the background: the dashboard must not wait for the
+                // user to answer the browser's permission prompt.
+                notificationService.requestPermission()
+                    .then(() => notificationService.registerServiceWorker())
+                    .catch(e => console.error('Notification setup failed', e));
 
                 // Generate notifications using the service
                 const financeNotifications = notificationService.generateFinanceNotifications(txs);
@@ -169,7 +172,7 @@ function Home() {
                         </span>
                     </div>
                     <div className="kpi-value">
-                        {totalBalance < 0 ? '-' : ''}${Math.abs(totalBalance).toFixed(2)}
+                        <CountUp value={totalBalance} format={n => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`} />
                     </div>
                     <div className="kpi-trend">
                         {totalBalance >= 0 ? <ArrowUpRight /> : <ArrowDownRight />}
@@ -186,7 +189,7 @@ function Home() {
                             {calLevel.label}
                         </span>
                     </div>
-                    <div className="kpi-value">{totalCals}</div>
+                    <div className="kpi-value"><CountUp value={totalCals} /></div>
                     <div className="kpi-trend">
                         {calLevel.label === 'Healthy' ? <ArrowUpRight /> : <ArrowDownRight />}
                         {meals.length} meal{meals.length === 1 ? '' : 's'} logged
@@ -219,8 +222,8 @@ function Home() {
                         </span>
                     </div>
                     <div className="kpi-value pair">
-                        <span style={{ color: success }}>+${totalIncome.toFixed(0)}</span>
-                        <span style={{ color: danger }}>-${totalExpense.toFixed(0)}</span>
+                        <span style={{ color: success }}>+$<CountUp value={totalIncome} /></span>
+                        <span style={{ color: danger }}>-$<CountUp value={totalExpense} /></span>
                     </div>
                     <div className="kpi-desc">Lifetime totals</div>
                 </div>

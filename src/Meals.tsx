@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { meals as mealApi, Meal } from './api';
 import { track } from './tracking';
+import CountUp from './CountUp';
 import { getFirebaseErrorMessage } from './firebaseErrorHandler';
 import {
     PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend
@@ -368,7 +369,7 @@ function Meals() {
                 <div className="kpi meals">
                     <div className="kpi-icon"><Flame size={16} /></div>
                     <div className="kpi-label">Today</div>
-                    <div className="kpi-value">{totalCalories}<span className="muted" style={{ fontSize: 14, fontWeight: 500 }}> kcal</span></div>
+                    <div className="kpi-value"><CountUp value={totalCalories} /><span className="muted" style={{ fontSize: 14, fontWeight: 500 }}> kcal</span></div>
                     <div className="progress mt-sm"><div className="progress-bar" style={{ width: pct + '%', background: pct > 100 ? 'var(--danger)' : 'var(--meals)' }} /></div>
                     <div className="kpi-sub muted mt-sm">{pct.toFixed(0)}% of {DAILY_TARGET} goal</div>
                 </div>
